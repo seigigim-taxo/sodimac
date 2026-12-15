@@ -1,7 +1,7 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { RespaldarBaseUseCase } from '../../application/respaldo/respaldar-base.use-case';
-import { RespaldoCreado } from '../../domain/respaldo/models/respaldo-creado.model';
-export type { RespaldoCreado };
+import { RespaldoCreado, TipoRespaldo } from '../../domain/respaldo/models/respaldo-creado.model';
+export type { RespaldoCreado, TipoRespaldo };
 
 @Injectable({ providedIn: 'root' })
 export class RespaldoFacade {
@@ -18,14 +18,14 @@ export class RespaldoFacade {
   private errorSignal = signal<string | null>(null);
   readonly error = this.errorSignal.asReadonly();
 
-  async generar(): Promise<RespaldoCreado | null> {
+  async generar(tipo: TipoRespaldo = 'completo'): Promise<RespaldoCreado | null> {
     // Un segundo toque mientras corre duplicaría el archivo y confundiría al operador.
     if (this.generandoSignal()) return null;
 
     this.generandoSignal.set(true);
     this.errorSignal.set(null);
     try {
-      return await this.respaldar.execute();
+      return await this.respaldar.execute(tipo);
     } catch (err) {
       this.errorSignal.set(err instanceof Error ? err.message : 'No se pudo generar el respaldo.');
       return null;
