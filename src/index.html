@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
 
 <head>
   <meta charset="utf-8" />
@@ -17,10 +17,65 @@
   <!-- add to homescreen for ios -->
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+  <style>
+    /* Entrada de 1,1 s (--t): cada porcentaje es un momento de esa línea de tiempo. Salida de 0,36 s. Abre y cierra con un fundido corto. */
+    #bienvenida { --t: 1100ms; --s: 360ms; --frena: cubic-bezier(.16, 1, .3, 1); --parte: cubic-bezier(.7, 0, .84, 0);
+      position: fixed; inset: 0; z-index: 2000; overflow: hidden; display: flex; align-items: center; justify-content: center; color: #fff; background: #bf24a0; }
+    #bienvenida .fondo { position: absolute; inset: 0; background: radial-gradient(120% 80% at 20% 15%, rgba(255,255,255,.16), transparent 60%), linear-gradient(150deg, #ee1670 0%, #bf24a0 52%, #3f2087 100%); }
+    #bienvenida .escena { position: relative; width: min(50vw, 38vh); aspect-ratio: 1; animation: bv-entra 320ms ease-out both; }
+    #bienvenida .marca, #bienvenida .escena svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+    #bienvenida .fondo, #bienvenida .etiqueta, #bienvenida .barra, #bienvenida .haz, #bienvenida .rastro, #bienvenida .estela, #bienvenida .nombre, #bienvenida .punto { animation: var(--t) linear both; }
+    #bienvenida .fondo { animation-name: bv-aparece; }
+    #bienvenida .etiqueta { animation-name: bv-etiqueta; }
+    #bienvenida .rastro { opacity: 0; animation-name: bv-rastro; animation-delay: calc(var(--i) * 35ms); }
+    #bienvenida .barra { transform-box: fill-box; transform-origin: center; animation-name: bv-barra; animation-delay: calc(var(--i) * 30ms); }
+    #bienvenida .haz { opacity: 0; animation-name: bv-haz; }
+    #bienvenida .estela { position: absolute; left: 0; top: calc(30% + var(--i) * 7%); width: calc(42% - var(--i) * 4%); height: 3px; border-radius: 3px; background: linear-gradient(90deg, transparent, rgba(255,255,255,.75)); opacity: 0; animation-name: bv-estela; animation-delay: calc(var(--i) * 25ms); }
+    #bienvenida .nombre { position: absolute; left: -50%; right: -50%; top: 104%; text-align: center; animation-name: bv-nombre; }
+    #bienvenida .nombre small { display: block; font: 700 12px/20px 'Sora', sans-serif; letter-spacing: .42em; text-indent: .42em; }
+    #bienvenida .nombre b { display: block; font: 800 48px/60px 'Sora', sans-serif; letter-spacing: -.045em; }
+    #bienvenida .punto { display: inline-block; transform-origin: 50% 75%; animation-name: bv-punto; }
+    #bienvenida.sale { animation: bv-salida var(--s) ease-in-out forwards; }
+    #bienvenida.sale .marca { animation: bv-sigue calc(var(--s) * .6) var(--parte) forwards; }
+    #bienvenida.sale .nombre { animation: bv-sigue-nombre calc(var(--s) * .6) var(--parte) forwards; }
+    @keyframes bv-entra { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes bv-aparece { 0% { opacity: 0; animation-timing-function: ease-out; } 28%, 100% { opacity: 1; } }
+    @keyframes bv-etiqueta { 0%, 4% { opacity: 0; transform: translateX(-125%) skewX(-18deg); animation-timing-function: var(--frena); } 16% { opacity: 1; } 55%, 100% { opacity: 1; transform: none; } }
+    @keyframes bv-rastro { 0%, 12% { opacity: 0; transform: translateX(-130%) skewX(-22deg); animation-timing-function: var(--frena); } 23% { opacity: .22; } 68%, 100% { opacity: 0; transform: none; } }
+    @keyframes bv-estela { 0% { opacity: 0; transform: translateX(-100%); } 15% { opacity: .75; } 43%, 100% { opacity: 0; transform: translateX(260%); } }
+    @keyframes bv-barra { 0%, 39% { opacity: 0; transform: scaleY(0); animation-timing-function: var(--frena); } 59%, 100% { opacity: 1; transform: none; } }
+    @keyframes bv-haz { 0%, 54% { opacity: 0; transform: translateX(0); } 58% { opacity: 1; animation-timing-function: ease-in-out; } 74% { transform: translateX(640px); } 90% { opacity: 1; transform: translateX(60px); } 96%, 100% { opacity: 0; transform: translateX(60px); } }
+    @keyframes bv-nombre { 0%, 36% { opacity: 0; clip-path: inset(0 100% 0 0); transform: translateX(-56px) skewX(-10deg); animation-timing-function: var(--frena); } 49% { opacity: 1; } 78%, 100% { opacity: 1; clip-path: inset(0); transform: none; } }
+    @keyframes bv-punto { 0%, 68% { transform: scale(0); } 81% { transform: scale(1.35); } 91%, 100% { transform: none; } }
+    @keyframes bv-sigue { to { opacity: 0; transform: translateX(50%) skewX(-8deg); } }
+    @keyframes bv-sigue-nombre { from { opacity: 1; } to { opacity: 0; transform: translateX(110px); } }
+    @keyframes bv-salida { 0%, 35% { opacity: 1; } 100% { opacity: 0; } }
+    /* Reducir movimiento: la marca quieta y solo un fundido al salir. */
+    @media (prefers-reduced-motion: reduce) {
+      #bienvenida * { animation: none !important; }
+      #bienvenida .rastro, #bienvenida .estela, #bienvenida .haz { display: none; }
+    }
+  </style>
 </head>
 
 <body>
   <app-root></app-root>
+
+  <!--
+    Bienvenida: va en el HTML (no en Angular) para que corra mientras la app carga y no sume espera. La retira
+    core/arranque/retirar-bienvenida.ts cuando la app está lista. La etiqueta es la del icono (tools/icono_marca.py).
+  -->
+  <div id="bienvenida" role="img" aria-label="Sodimac Inventario">
+    <div class="fondo"></div><i class="estela" style="--i:0"></i><i class="estela" style="--i:1"></i><i class="estela" style="--i:2"></i><i class="estela" style="--i:3"></i><i class="estela" style="--i:4"></i><i class="estela" style="--i:5"></i>
+    <div class="escena" aria-hidden="true">
+      <svg class="rastro" style="--i:0" viewBox="184 184 1680 1680"><g transform="rotate(-30 1024 1024)"><path fill-rule="evenodd" fill="#fff" d="M299 1024 L669 644 H1614 A135 135 0 0 1 1749 779 V1269 A135 135 0 0 1 1614 1404 H669 Z M620 1024 a92 92 0 1 0 -184 0 a92 92 0 1 0 184 0 Z"></path></g></svg><svg class="rastro" style="--i:1" viewBox="184 184 1680 1680"><g transform="rotate(-30 1024 1024)"><path fill-rule="evenodd" fill="#fff" d="M299 1024 L669 644 H1614 A135 135 0 0 1 1749 779 V1269 A135 135 0 0 1 1614 1404 H669 Z M620 1024 a92 92 0 1 0 -184 0 a92 92 0 1 0 184 0 Z"></path></g></svg><svg class="rastro" style="--i:2" viewBox="184 184 1680 1680"><g transform="rotate(-30 1024 1024)"><path fill-rule="evenodd" fill="#fff" d="M299 1024 L669 644 H1614 A135 135 0 0 1 1749 779 V1269 A135 135 0 0 1 1614 1404 H669 Z M620 1024 a92 92 0 1 0 -184 0 a92 92 0 1 0 184 0 Z"></path></g></svg>
+      <div class="marca">
+        <svg class="etiqueta" viewBox="184 184 1680 1680"><defs><linearGradient id="bv-etiqueta" gradientUnits="userSpaceOnUse" x1="300" y1="640" x2="1750" y2="1400"><stop offset="0" stop-color="#FFFFFF"></stop><stop offset="1" stop-color="#EFDDF3"></stop></linearGradient><linearGradient id="bv-barras" gradientUnits="userSpaceOnUse" x1="800" y1="800" x2="1450" y2="1250"><stop offset="0" stop-color="#E6126A"></stop><stop offset="1" stop-color="#7A2294"></stop></linearGradient><filter id="bv-sombra" x="-30%" y="-30%" width="160%" height="160%" color-interpolation-filters="sRGB"><feDropShadow dx="16" dy="38" stdDeviation="36" flood-color="#230A52" flood-opacity=".36"></feDropShadow></filter></defs><g filter="url(#bv-sombra)"><g transform="rotate(-30 1024 1024)"><path fill-rule="evenodd" fill="url(#bv-etiqueta)" d="M299 1024 L669 644 H1614 A135 135 0 0 1 1749 779 V1269 A135 135 0 0 1 1614 1404 H669 Z M620 1024 a92 92 0 1 0 -184 0 a92 92 0 1 0 184 0 Z"></path></g></g></svg>
+        <svg class="codigo" viewBox="184 184 1680 1680"><g transform="rotate(-30 1024 1024)"><rect class="barra" style="--i:0" x="829" y="804" width="88" height="440" rx="20" fill="url(#bv-barras)"></rect><rect class="barra" style="--i:1" x="975" y="804" width="50" height="440" rx="20" fill="url(#bv-barras)"></rect><rect class="barra" style="--i:2" x="1075" y="804" width="108" height="440" rx="20" fill="url(#bv-barras)"></rect><rect class="barra" style="--i:3" x="1241" y="804" width="50" height="440" rx="20" fill="url(#bv-barras)"></rect><rect class="barra" style="--i:4" x="1341" y="804" width="82" height="440" rx="20" fill="url(#bv-barras)"></rect><g class="haz"><rect x="782" y="724" width="46" height="600" rx="23" fill="#FF2D6F" opacity=".28"></rect><rect x="797" y="724" width="16" height="600" rx="8" fill="#FF2D6F"></rect></g></g></svg>
+      </div>
+      <div class="nombre"><small>SODIMAC</small><b>Inventario<span class="punto">.</span></b></div>
+    </div>
+  </div>
 </body>
 
 </html>

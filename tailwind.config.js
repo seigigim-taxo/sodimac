@@ -36,5 +36,12 @@ module.exports = {
       },
     },
   },
+  // El movimiento se define solo con los tokens de src/theme (ver movimiento.scss).
+  corePlugins: {
+    transitionProperty: false,
+    transitionDuration: false,
+    transitionTimingFunction: false,
+    animation: false,
+  },
   plugins: [],
 };

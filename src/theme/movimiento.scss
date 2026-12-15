@@ -1,0 +1,138 @@
+/* ===================================================================
+   MOVIMIENTO: utilidades globales, las mismas de la app del analista.
+   Los valores salen SIEMPRE de los tokens de variables.scss (--motion-*,
+   --ease-*); acá no hay duraciones sueltas.
+
+   Reglas (las verifica core/movimiento/estilos-movimiento.spec.ts):
+   - Solo `transform` y `opacity` en las animaciones; en las
+     microinteracciones además color, fondo y borde. La PDA es modesta: sin
+     blur, sin sombras animadas y nada que provoque reflujo.
+   - Ninguna animación de interfaz pasa de 200 ms (las hojas, 360 ms).
+   - Nada espera a una animación: son solo estilos, el foco del escáner y la
+     lectura siguiente no dependen de que terminen.
+
+   Las hojas (alertas, menú, calculadora) se mueven desde TypeScript
+   (core/movimiento/animacion-hoja.ts) leyendo estos mismos tokens.
+   =================================================================== */
+
+/* ---------- ENTRADAS ---------- */
+@keyframes entrada {
+  from {
+    opacity: 0;
+    transform: translateY(var(--motion-shift));
+  }
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+  }
+}
+
+.anim-entrada {
+  animation: entrada var(--motion-base) var(--ease-out) backwards;
+}
+
+.anim-aparece {
+  animation: aparecer var(--motion-fast) var(--ease-out) backwards;
+}
+
+/*
+ * Lista en cascada: cada hijo llega --motion-escalon después del anterior,
+ * solo los diez primeros. Del undécimo en adelante no se anima.
+ */
+.escalonado > * {
+  animation: entrada var(--motion-base) var(--ease-out) backwards;
+}
+
+@for $n from 1 through 10 {
+  .escalonado > :nth-child(#{$n}) {
+    animation-delay: calc(#{$n - 1} * var(--motion-escalon));
+  }
+}
+
+.escalonado > :nth-child(n + 11) {
+  animation-name: none;
+}
+
+/* ---------- RETROALIMENTACIÓN INMEDIATA ---------- */
+.presionable {
+  transition:
+    transform var(--motion-fast) var(--ease-out),
+    background-color var(--motion-fast) var(--ease-out),
+    border-color var(--motion-fast) var(--ease-out),
+    color var(--motion-fast) var(--ease-out),
+    opacity var(--motion-fast) var(--ease-out);
+}
+
+.presionable:active:not(:disabled, [disabled]) {
+  transform: scale(var(--motion-press-scale));
+}
+
+/* Botones de Ionic: fondo y opacidad con los mismos tokens. */
+ion-button {
+  --transition:
+    background-color var(--motion-fast) var(--ease-out),
+    opacity var(--motion-fast) var(--ease-out);
+}
+
+/* ---------- INDICADORES Y ESQUELETOS ---------- */
+
+/* Sin uso por ahora: se mantiene por paridad con la app del analista y su guarda. */
+@keyframes giro {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.girando {
+  animation: giro var(--motion-giro) var(--ease-linear) infinite;
+}
+
+@keyframes esqueleto-brillo {
+  from {
+    transform: translateX(-100%);
+  }
+
+  to {
+    transform: translateX(100%);
+  }
+}
+
+/* Una sola franja por bloque que cruza con transform. */
+.esqueleto-brillo {
+  position: relative;
+  overflow: hidden;
+}
+
+.esqueleto-brillo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--app-text) 7%, transparent), transparent);
+  transform: translateX(-100%);
+  animation: esqueleto-brillo var(--motion-ambiente) var(--ease-in-out) infinite;
+}
+
+/* ---------- REDUCIR MOVIMIENTO ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .escalonado > *,
+  .anim-entrada,
+  .anim-aparece {
+    animation-delay: 0ms;
+  }
+
+  .esqueleto-brillo::after {
+    animation-name: none;
+    display: none;
+  }
+
+  .girando {
+    animation-name: none;
+  }
+
+  .presionable:active:not(:disabled, [disabled]) {
+    transform: none;
+  }
+}

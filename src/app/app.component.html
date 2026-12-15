@@ -1,113 +1,92 @@
 <ion-app>
-  <ion-menu side="start" contentId="main-content" style="--background: var(--app-menu-bg);">
-    <ion-header>
-      <ion-toolbar style="--background: var(--app-surface); --border-color: var(--app-border);">
-        <ion-buttons slot="start">
-          <ion-button (click)="goBack()" class="text-[var(--app-text)]">
-            <ion-icon slot="icon-only" name="arrow-back-outline"></ion-icon>
-          </ion-button>
-        </ion-buttons>
-        <ion-title class="text-[var(--app-text)] font-bold">Menú</ion-title>
-      </ion-toolbar>
-    </ion-header>
-    <ion-content style="--background: var(--app-menu-bg); --padding-start: 1rem; --padding-end: 1rem; --padding-top: 1rem; --padding-bottom: 1rem;">
-      <!--
-        Columna de alto completo: deja anclar la versión abajo con margin-top
-        auto, sin sacarla del flujo ni superponerla al último ítem del menú.
-      -->
-      <div class="menu-columna">
-      <div class="menu-user-info">
-        <p class="menu-user-rut">{{ formatRutDisplay(session()?.rutNormalizado ?? '') }}</p>
-        <p class="menu-user-name">{{ session()?.correo }}</p>
-      </div>
+  <ion-router-outlet id="main-content"></ion-router-outlet>
 
-      <ion-list lines="none" class="menu-list">
-        <!-- Inicio (solo operador) -->
-        @if (isOperator()) {
-          <ion-menu-toggle>
-            <ion-item button (click)="goHome()" class="menu-theme-item">
-              <ion-icon slot="start" name="home-outline"></ion-icon>
-              <ion-label>Inicio</ion-label>
-            </ion-item>
-          </ion-menu-toggle>
+  <!--
+    El menú es una hoja inferior. Cada opción la cierra y después actúa: lo que
+    siga (alerta, calculadora, pantalla nueva) no espera a que termine de bajar.
+  -->
+  <ion-modal class="hoja-modal" [isOpen]="menu.abierto()" [enterAnimation]="hojaEntra" [leaveAnimation]="hojaSale"
+    (didDismiss)="menu.cerrar()">
+    <ng-template>
+      <div class="hoja">
+        <span class="asa" aria-hidden="true"></span>
+        <div>
+          <h2 class="hoja-titulo">{{ formatRutDisplay(session()?.rutNormalizado ?? '') }}</h2>
+          <p class="mini tenue">{{ session()?.correo }} · Versión {{ version }}</p>
+        </div>
 
-          <ion-menu-toggle>
-            <ion-item button (click)="goConteos()" class="menu-theme-item">
-              <ion-icon slot="start" name="list-outline"></ion-icon>
-              <ion-label>Conteos</ion-label>
-            </ion-item>
-          </ion-menu-toggle>
-        }
+        <div class="menu-rejilla">
+          <!-- Inicio y Conteos (solo operador) -->
+          @if (isOperator()) {
+          <button type="button" class="opcion presionable" (click)="menu.cerrar(); goHome()">
+            <ion-icon name="home-outline"></ion-icon>
+            <span>Inicio</span>
+          </button>
+          <button type="button" class="opcion presionable" (click)="menu.cerrar(); goConteos()">
+            <ion-icon name="list-outline"></ion-icon>
+            <span>Conteos</span>
+          </button>
+          }
 
-        <!-- Dashboard Analista (solo analista) -->
-        @if (isAnalyst()) {
-          <ion-menu-toggle>
-            <ion-item button (click)="goAnalystDashboard()" class="menu-theme-item">
-              <ion-icon slot="start" name="stats-chart-outline"></ion-icon>
-              <ion-label>Dashboard Analista</ion-label>
-            </ion-item>
-          </ion-menu-toggle>
-        }
+          <!-- Dashboard Analista (solo analista) -->
+          @if (isAnalyst()) {
+          <button type="button" class="opcion presionable" (click)="menu.cerrar(); goAnalystDashboard()">
+            <ion-icon name="stats-chart-outline"></ion-icon>
+            <span>Dashboard Analista</span>
+          </button>
+          }
 
-        <!--
-          Enviar pendientes, para los dos perfiles.
-          Era solo del analista, y eso dejaba al operador sin salida: un TAG que
-          falló al subir y quedó en un evento ya cerrado no se alcanza desde el
-          resumen, que solo muestra el evento en curso. Pasó en terreno — tres
-          TAGs varados en una PDA. Este envío no mira el evento ni el día: manda
-          todo lo que esté pendiente.
-        -->
-        <ion-menu-toggle>
-          <ion-item button (click)="enviarPendientesMenu()" [disabled]="enviandoPendientes()" class="menu-theme-item">
-            <ion-icon slot="start" name="paper-plane-outline"></ion-icon>
-            <ion-label>{{ enviandoPendientes() ? 'Enviando...' : 'Enviar pendientes' }}</ion-label>
-          </ion-item>
-        </ion-menu-toggle>
+          <!--
+            Enviar pendientes, para los dos perfiles.
+            Era solo del analista, y eso dejaba al operador sin salida: un TAG que
+            falló al subir y quedó en un evento ya cerrado no se alcanza desde el
+            resumen, que solo muestra el evento en curso. Pasó en terreno — tres
+            TAGs varados en una PDA. Este envío no mira el evento ni el día: manda
+            todo lo que esté pendiente.
+          -->
+          <button type="button" class="opcion presionable" [disabled]="enviandoPendientes()"
+            (click)="menu.cerrar(); enviarPendientesMenu()">
+            <ion-icon name="paper-plane-outline"></ion-icon>
+            <span>{{ enviandoPendientes() ? 'Enviando...' : 'Enviar pendientes' }}</span>
+          </button>
 
-        <!--
-          Actualizar maestra: volver a preguntarle al SGO por la muestra de
-          hoy sin esperar a que termine la jornada. Solo para el operador —el
-          analista trabaja con una preparación liviana que no tiene este
-          concepto de muestra completa.
+          <!--
+            Actualizar maestra: volver a preguntarle al SGO por la muestra de
+            hoy sin esperar a que termine la jornada. Solo para el operador —el
+            analista trabaja con una preparación liviana que no tiene este
+            concepto de muestra completa.
 
-          Igual que "Actualizar la app": siempre visible, nunca desaparece. Si
-          hay un TAG en curso o algo sin sincronizar, no se bloquea el botón
-          acá —eso lo decide la acción misma, y el aviso explica qué hacer—;
-          ocultarlo condicionalmente dejaría al operador sin saber si existe.
-        -->
-        @if (isOperator()) {
-        <ion-menu-toggle>
-          <ion-item button (click)="actualizarMuestraMenu()" [disabled]="actualizandoMuestra()" class="menu-theme-item">
-            <ion-icon slot="start" name="refresh-outline"></ion-icon>
-            <ion-label>{{ actualizandoMuestra() ? 'Actualizando…' : 'Actualizar maestra' }}</ion-label>
+            Igual que "Actualizar la app": siempre visible, nunca desaparece. Si
+            hay un TAG en curso o algo sin sincronizar, no se bloquea el botón
+            acá —eso lo decide la acción misma, y el aviso explica qué hacer—;
+            ocultarlo condicionalmente dejaría al operador sin saber si existe.
+          -->
+          @if (isOperator()) {
+          <button type="button" class="opcion presionable" [disabled]="actualizandoMuestra()"
+            (click)="menu.cerrar(); actualizarMuestraMenu()">
             @if (actualizandoMuestra()) {
-            <ion-spinner slot="end" name="crescent"></ion-spinner>
+            <ion-spinner name="crescent"></ion-spinner>
+            } @else {
+            <ion-icon name="refresh-outline"></ion-icon>
             }
-          </ion-item>
-        </ion-menu-toggle>
-        }
+            <span>{{ actualizandoMuestra() ? 'Actualizando…' : 'Actualizar maestra' }}</span>
+          </button>
+          }
 
-        <!-- Respaldo de la base local -->
-        <ion-menu-toggle>
-          <ion-item button (click)="respaldarBase()" [disabled]="generandoRespaldo()" class="menu-theme-item">
-            <ion-icon slot="start" name="save-outline"></ion-icon>
-            <ion-label>{{ generandoRespaldo() ? 'Generando respaldo…' : 'Respaldar base local' }}</ion-label>
-            @if (generandoRespaldo()) {
-            <ion-spinner slot="end" name="crescent"></ion-spinner>
+          <!--
+            Actualización de la app. Se ofrece siempre, no sólo cuando hay una
+            disponible: si apareciera y desapareciera, el operador al que le
+            dijeron "andá a actualizar" no encontraría el botón y llamaría a
+            soporte. Cuando no hay nada nuevo, responde que ya está al día.
+          -->
+          <button type="button" class="opcion presionable" [disabled]="buscandoActualizacion() || descargandoActualizacion()"
+            (click)="menu.cerrar(); buscarActualizacion()">
+            @if (buscandoActualizacion() || descargandoActualizacion()) {
+            <ion-spinner name="crescent"></ion-spinner>
+            } @else {
+            <ion-icon name="cloud-download-outline"></ion-icon>
             }
-          </ion-item>
-        </ion-menu-toggle>
-
-        <!--
-          Actualización de la app. Se ofrece siempre, no sólo cuando hay una
-          disponible: si apareciera y desapareciera, el operador al que le
-          dijeron "andá a actualizar" no encontraría el botón y llamaría a
-          soporte. Cuando no hay nada nuevo, responde que ya está al día.
-        -->
-        <ion-menu-toggle>
-          <ion-item button (click)="buscarActualizacion()" [disabled]="buscandoActualizacion() || descargandoActualizacion()" class="menu-theme-item">
-            <ion-icon slot="start" name="cloud-download-outline"></ion-icon>
-            <ion-label>
+            <span>
               @if (descargandoActualizacion()) {
                 Descargando{{ porcentajeActualizacion() !== null ? ' ' + porcentajeActualizacion() + '%' : '…' }}
               } @else if (buscandoActualizacion()) {
@@ -115,71 +94,54 @@
               } @else {
                 Actualizar la app
               }
-            </ion-label>
-            @if (buscandoActualizacion() || descargandoActualizacion()) {
-            <ion-spinner slot="end" name="crescent"></ion-spinner>
+            </span>
+          </button>
+
+          <!-- Respaldo de la base local -->
+          <button type="button" class="opcion presionable" [disabled]="generandoRespaldo()"
+            (click)="menu.cerrar(); respaldarBase()">
+            @if (generandoRespaldo()) {
+            <ion-spinner name="crescent"></ion-spinner>
+            } @else {
+            <ion-icon name="save-outline"></ion-icon>
             }
-          </ion-item>
-        </ion-menu-toggle>
+            <span>{{ generandoRespaldo() ? 'Generando respaldo…' : 'Respaldar base local' }}</span>
+          </button>
 
-        <!-- Calculadora -->
-        <ion-menu-toggle>
-          <ion-item button (click)="abrirCalculadora()" class="menu-theme-item">
-            <ion-icon slot="start" name="calculator-outline"></ion-icon>
-            <ion-label>Calculadora</ion-label>
-          </ion-item>
-        </ion-menu-toggle>
+          <button type="button" class="opcion presionable" (click)="menu.cerrar(); abrirCalculadora()">
+            <ion-icon name="calculator-outline"></ion-icon>
+            <span>Calculadora</span>
+          </button>
 
-        <!-- Theme toggle -->
-        <ion-menu-toggle>
-          <ion-item button (click)="toggleTheme()" class="menu-theme-item">
-            <ion-icon slot="start" [name]="isDark() ? 'sunny-outline' : 'moon-outline'"></ion-icon>
-            <ion-label>{{ isDark() ? 'Modo claro' : 'Modo oscuro' }}</ion-label>
-          </ion-item>
-        </ion-menu-toggle>
+          <button type="button" class="opcion presionable" (click)="menu.cerrar(); toggleTheme()">
+            <ion-icon [name]="isDark() ? 'sunny-outline' : 'moon-outline'"></ion-icon>
+            <span>{{ isDark() ? 'Modo claro' : 'Modo oscuro' }}</span>
+          </button>
 
+          <button type="button" class="opcion presionable" (click)="reportarErrorMenu()">
+            <ion-icon name="alert-circle-outline"></ion-icon>
+            <span>Reportar un error</span>
+          </button>
 
-
-        <!--
-          Reportar un error: antes era un FAB flotante. En el menú queda al
-          alcance de ambos perfiles (operador y analista), igual que antes,
-          y no estorba sobre el contenido de ninguna pantalla.
-        -->
-        <ion-menu-toggle>
-          <ion-item button (click)="reportarErrorMenu()" class="menu-theme-item">
-            <ion-icon slot="start" name="alert-circle-outline"></ion-icon>
-            <ion-label>Reportar un error</ion-label>
-          </ion-item>
-        </ion-menu-toggle>
-
-        <!-- Reportes de error -->
-        @if (isOperator()) {
-        <ion-menu-toggle>
-          <ion-item button (click)="goToReports()" class="menu-theme-item">
-            <ion-icon slot="start" name="bug-outline"></ion-icon>
-            <ion-label>Reportes de error</ion-label>
+          <!-- Reportes de error -->
+          @if (isOperator()) {
+          <button type="button" class="opcion presionable" (click)="menu.cerrar(); goToReports()">
+            <ion-icon name="bug-outline"></ion-icon>
+            <span>Reportes de error</span>
             @if (pendingReportsCount() > 0) {
-            <ion-badge color="warning" slot="end">{{ pendingReportsCount() }}</ion-badge>
+            <span class="badge badge-warning">{{ pendingReportsCount() }}</span>
             }
-          </ion-item>
-        </ion-menu-toggle>
-        }
+          </button>
+          }
+        </div>
 
-        <!-- Logout -->
-        <ion-menu-toggle>
-          <ion-item button (click)="logout()" class="menu-logout-item">
-            <ion-icon slot="start" name="log-out-outline"></ion-icon>
-            <ion-label>Cerrar sesión</ion-label>
-          </ion-item>
-        </ion-menu-toggle>
-      </ion-list>
-
-      <p class="version-menu">Versión {{ version }}</p>
+        <button type="button" class="opcion opcion-salir presionable" (click)="menu.cerrar(); logout()">
+          <ion-icon name="log-out-outline"></ion-icon>
+          <span>Cerrar sesión</span>
+        </button>
       </div>
-    </ion-content>
-  </ion-menu>
-
-  <ion-router-outlet id="main-content"></ion-router-outlet>
+    </ng-template>
+  </ion-modal>
 
   <!-- Buscador global solo para operador -->
   @if (mostrarBuscador()) {

@@ -1,87 +1,77 @@
-<ion-content class="[&::part(background)]:bg-none" style="--background: var(--app-bg-gradient);">
-  <div class="flex flex-col min-h-full max-w-[420px] mx-auto px-5 py-8 relative z-10">
+<!-- Pantalla de marca: siempre oscura, como en la app del analista. -->
+<ion-content class="pantalla-marca tema-oscuro">
+  <form [formGroup]="form" (ngSubmit)="onSubmit()" class="acceso anim-aparece">
 
-    <!-- Header: brand -->
-    <div class="mb-10">
-      <p class="text-[11px] font-bold tracking-[0.18em] uppercase mb-2" style="background: linear-gradient(90deg, #E6126A, #BF24A0, #35BEE8); -webkit-background-clip: text; background-clip: text; color: transparent;">Sodimac</p>
-      <h1 class="text-[30px] font-extrabold leading-[1.05] tracking-tight" style="color: var(--app-text);">Control de<br />inventario.</h1>
+    <div class="marca-hero">
+      <p class="marca-rotulo">Sodimac</p>
+      <h1>Control de<br />inventario<em>.</em></h1>
+      <p class="marca-bajada">Ingresa tus credenciales para continuar</p>
     </div>
 
-    <!-- Form -->
-    <form [formGroup]="form" (ngSubmit)="onSubmit()" class="flex flex-col flex-1">
-      <div class="mb-8">
-        <h2 class="text-2xl font-extrabold tracking-tight mb-1" style="color: var(--app-text);">Bienvenido.</h2>
-        <p class="text-[15px] leading-relaxed" style="color: var(--app-text-muted);">Ingresa tus credenciales para continuar</p>
-      </div>
+    <div>
+      <span class="field-label">RUT</span>
+      <ion-input
+        formControlName="rut"
+        (ionInput)="onRutInput($event)"
+        aria-label="RUT"
+        placeholder="12.345.678-9"
+        inputmode="text"
+        autocomplete="username"
+        class="input-base"
+      ></ion-input>
+      @if (rutControl?.touched && rutControl?.hasError('invalidRut')) {
+        <span class="error-campo">RUT inválido</span>
+      }
+    </div>
 
-      <div class="flex flex-col gap-5">
-        <div>
-          <span class="field-label mb-1.5">RUT</span>
-          <ion-input
-            formControlName="rut"
-            (ionInput)="onRutInput($event)"
-            aria-label="RUT"
-            placeholder="12.345.678-9"
-            inputmode="text"
-            autocomplete="username"
-            class="input-base"
-          ></ion-input>
-          @if (rutControl?.touched && rutControl?.hasError('invalidRut')) {
-            <span class="block text-[13px] mt-2 ml-1" style="color: var(--app-error-text);">RUT inválido</span>
-          }
-        </div>
-
-        <div>
-          <span class="field-label mb-1.5">Contraseña</span>
-          <ion-input
-            formControlName="password"
-            aria-label="Contraseña"
-            type="password"
-            placeholder="••••••"
-            autocomplete="current-password"
-            maxlength="6"
-            class="input-base"
-          ></ion-input>
-          @if (passwordControl?.touched && passwordControl?.hasError('required')) {
-            <span class="block text-[13px] mt-2 ml-1" style="color: var(--app-error-text);">La contraseña es obligatoria</span>
-          }
+    <div>
+      <span class="field-label">Contraseña</span>
+      <ion-input
+        formControlName="password"
+        aria-label="Contraseña"
+        type="password"
+        placeholder="••••••"
+        autocomplete="current-password"
+        maxlength="6"
+        class="input-base"
+      ></ion-input>
+      @if (passwordControl?.touched && passwordControl?.hasError('required')) {
+        <span class="error-campo">La contraseña es obligatoria</span>
+      }
           <!--
             maxlength="6" en el input ya frena la escritura letra por letra; este
             mensaje cubre el caso que ese atributo no cubre — pegar un texto más
             largo, que en algunos WebView de Android no se trunca solo.
           -->
-          @if (passwordControl?.touched && passwordControl?.hasError('maxlength')) {
-            <span class="block text-[13px] mt-2 ml-1" style="color: var(--app-error-text);">La contraseña tiene 6 dígitos</span>
-          }
-        </div>
+      @if (passwordControl?.touched && passwordControl?.hasError('maxlength')) {
+        <span class="error-campo">La contraseña tiene 6 dígitos</span>
+      }
+    </div>
 
-        @if (error()) {
-          <div class="error-pill">
-            <ion-icon name="alert-circle-outline"></ion-icon>
-            <span>{{ error() }}</span>
-          </div>
+    @if (error()) {
+      <div class="error-pill anim-entrada">
+        <ion-icon name="alert-circle-outline"></ion-icon>
+        <span>{{ error() }}</span>
+      </div>
+    }
+
+    <p class="ayuda">Contraseña: primeros 6 dígitos del RUT</p>
+
+    <div class="mt-auto">
+      <ion-button
+        expand="block"
+        type="submit"
+        [disabled]="loading() || form.invalid"
+        class="btn-primary btn-grande"
+      >
+        @if (loading()) {
+          <ion-spinner name="crescent" slot="start" color="light"></ion-spinner>
         }
-      </div>
+        Ingresar
+      </ion-button>
 
-      <p class="text-[12px] mt-3" style="color: var(--app-text-muted);">Contraseña: primeros 6 dígitos del RUT</p>
-
-      <!-- CTA anclado al fondo, como en el canvas -->
-      <div class="mt-auto pt-10">
-        <ion-button
-          expand="block"
-          type="submit"
-          [disabled]="loading() || form.invalid"
-          class="btn-primary"
-        >
-          @if (loading()) {
-            <ion-spinner name="crescent" slot="start" color="light"></ion-spinner>
-          }
-          Ingresar
-        </ion-button>
-
-        <!-- Identifica la build instalada: las APK se reparten a mano. -->
-        <p class="version-app">Versión {{ version }}</p>
-      </div>
-    </form>
-  </div>
+      <!-- Identifica la build instalada: las APK se reparten a mano. -->
+      <p class="version-app">Versión {{ version }}</p>
+    </div>
+  </form>
 </ion-content>

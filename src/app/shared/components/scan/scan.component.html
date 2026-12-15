@@ -7,15 +7,14 @@
       [attr.aria-label]="placeholder()"
       (keyup.enter)="onEnter($event)"
       autofocus
-      class="input-base"
+      class="input-base campo-escaner"
     >
       <ion-icon slot="start" name="barcode-outline"></ion-icon>
     </ion-input>
     <ion-button
-      expand="block"
       (click)="confirm()"
       [disabled]="form.invalid || locked()"
-      class="btn-primary"
+      class="btn-primary boton-escaner"
     >
       {{ confirmLabel() }}
     </ion-button>

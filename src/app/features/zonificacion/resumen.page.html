@@ -1,34 +1,23 @@
 <ion-header>
-  <ion-toolbar>
-    <ion-buttons slot="start">
-      <ion-back-button defaultHref="/zonificacion"></ion-back-button>
-    </ion-buttons>
-    <ion-title>{{ titulo() }}</ion-title>
-    <ion-buttons slot="end">
-      @if (isOnline()) {
-        <span class="conexion-indicator" style="color: var(--app-success);">● En línea</span>
+  <app-barra-superior titulo="Zonificación" [contexto]="titulo()" volver="/zonificacion">
+    <ion-button fill="clear" class="barra-accion" (click)="recargar()" [disabled]="cargando()" aria-label="Actualizar">
+      @if (cargando()) {
+      <ion-spinner slot="icon-only" name="crescent"></ion-spinner>
       } @else {
-        <span class="conexion-indicator" style="color: var(--app-danger, #ef4444);">● Sin conexión</span>
+      <ion-icon slot="icon-only" name="refresh-outline"></ion-icon>
       }
-      <ion-button (click)="recargar()" [disabled]="cargando()" aria-label="Actualizar">
-        @if (cargando()) {
-        <ion-spinner slot="icon-only" name="crescent" style="width: 20px; height: 20px;"></ion-spinner>
-        } @else {
-        <ion-icon slot="icon-only" name="refresh-outline"></ion-icon>
-        }
-      </ion-button>
-    </ion-buttons>
-  </ion-toolbar>
+    </ion-button>
+  </app-barra-superior>
   @if (cargando() || enviando()) {
   <ion-progress-bar type="indeterminate" data-testid="progreso"></ion-progress-bar>
   }
 </ion-header>
 
-<ion-content style="--background: var(--app-bg-gradient);">
-  <div class="page-inner py-6">
+<ion-content appSombraFinal>
+  <div class="page-inner">
 
     @if (mensaje(); as m) {
-    <div class="status-banner mb-4" data-testid="mensaje"
+    <div class="status-banner" data-testid="mensaje"
          [class.status-banner-success]="m.tipo === 'ok'"
          [class.status-banner-info]="m.tipo === 'info'"
          [class.status-banner-error]="m.tipo === 'error'">
@@ -38,7 +27,7 @@
     }
 
     @if (esCopia() && !cargando()) {
-    <div class="status-banner status-banner-warning mb-4" data-testid="aviso-copia">
+    <div class="status-banner status-banner-warning" data-testid="aviso-copia">
       <ion-icon name="cloud-offline-outline"></ion-icon>
       <span>Sin conexión: se muestra lo último descargado@if (fechaCopia(); as fecha) { ({{ fecha }})}.</span>
     </div>
@@ -47,19 +36,19 @@
     @if (cargando() && !vista()) {
     <!-- Esqueleto de la pantalla: totales y filas con la forma de lo que viene. -->
     <div data-testid="esqueleto" aria-busy="true" aria-label="Cargando la agenda">
-      <div class="grid grid-cols-3 gap-2 mb-4">
+      <div class="grid grid-cols-3 gap-2 mb-3">
         @for (n of [1, 2, 3]; track n) {
-        <div class="card" style="padding: 14px;">
-          <ion-skeleton-text [animated]="true" style="width: 60%; height: 11px;"></ion-skeleton-text>
-          <ion-skeleton-text [animated]="true" style="width: 40%; height: 22px; margin-top: 10px;"></ion-skeleton-text>
+        <div class="card">
+          <div class="esqueleto esqueleto-brillo" style="width: 60%; height: 11px;"></div>
+          <div class="esqueleto esqueleto-brillo" style="width: 40%; height: 22px; margin-top: 10px;"></div>
         </div>
         }
       </div>
-      <div class="flex flex-col gap-3">
+      <div class="flex flex-col gap-2">
         @for (n of [1, 2, 3]; track n) {
-        <div class="card" style="padding: 16px; min-height: 68px;">
-          <ion-skeleton-text [animated]="true" style="width: 45%; height: 16px;"></ion-skeleton-text>
-          <ion-skeleton-text [animated]="true" style="width: 65%; height: 13px; margin-top: 10px;"></ion-skeleton-text>
+        <div class="card">
+          <div class="esqueleto esqueleto-brillo" style="width: 45%; height: 16px;"></div>
+          <div class="esqueleto esqueleto-brillo" style="width: 65%; height: 13px; margin-top: 10px;"></div>
         </div>
         }
       </div>
@@ -67,7 +56,7 @@
     }
 
     @if (lento()) {
-    <p class="text-[12px] mb-4" style="color: var(--app-text-muted);" data-testid="aviso-lento">
+    <p class="mini tenue" data-testid="aviso-lento">
       Está tardando más de lo normal. Revisa la señal; puedes seguir esperando.
     </p>
     }
@@ -81,40 +70,32 @@
 
     @if (vista(); as vista) {
 
-    <div class="flex items-center justify-between mb-4">
-      <h2 class="page-title">Zonificación</h2>
-      <span class="badge" data-testid="estado"
-            [class.badge-warning]="tono() === 'aviso'"
-            [class.badge-success]="tono() === 'ok'"
-            [class.badge-error]="tono() === 'error'">{{ etiquetaEstado() }}</span>
-    </div>
-
     @if (restriccion(); as texto) {
-    <div class="status-banner status-banner-info mb-4" data-testid="restriccion">
+    <div class="status-banner status-banner-info" data-testid="restriccion">
       <ion-icon name="lock-closed-outline"></ion-icon>
       <span>{{ texto }}</span>
     </div>
     }
 
     @if (vista.confirmacionPendiente) {
-    <div class="status-banner status-banner-warning mb-4" data-testid="confirmacion-pendiente">
+    <div class="status-banner status-banner-warning" data-testid="confirmacion-pendiente">
       <ion-icon name="time-outline"></ion-icon>
       <span>La confirmación está pendiente de envío.</span>
     </div>
     } @else if (vista.reaperturaPendiente) {
-    <div class="status-banner status-banner-warning mb-4" data-testid="reapertura-pendiente">
+    <div class="status-banner status-banner-warning" data-testid="reapertura-pendiente">
       <ion-icon name="time-outline"></ion-icon>
       <span>La reapertura está pendiente de envío.</span>
     </div>
     } @else if (vista.estado === 'CONFIRMADA') {
-    <div class="status-banner status-banner-success mb-4">
+    <div class="status-banner status-banner-success">
       <ion-icon name="checkmark-circle-outline"></ion-icon>
       <span>Zonificación confirmada. Para editar rangos, reábrela.</span>
     </div>
     }
 
     @for (rechazo of rechazos(); track rechazo.id) {
-    <div class="status-banner status-banner-error status-banner-acciones mb-4" [attr.data-testid]="'rechazo-' + rechazo.id">
+    <div class="status-banner status-banner-error status-banner-acciones" [attr.data-testid]="'rechazo-' + rechazo.id">
       <div class="banner-linea">
         <ion-icon name="alert-circle-outline"></ion-icon>
         <span><strong>{{ rechazo.accion }}:</strong> el servidor no la aceptó. {{ rechazo.motivo }}</span>
@@ -126,7 +107,7 @@
     }
 
     @if (pendientes() > 0) {
-    <div class="status-banner status-banner-warning mb-4" data-testid="pendientes">
+    <div class="status-banner status-banner-warning" data-testid="pendientes">
       @if (enviando() && isOnline()) {
       <ion-spinner name="crescent" style="width: 18px; height: 18px; flex-shrink: 0;"></ion-spinner>
       <span data-testid="enviando">Enviando {{ pendientes() }} {{ pendientes() === 1 ? 'cambio' : 'cambios' }}…</span>
@@ -140,33 +121,31 @@
     </div>
     }
 
+    <div class="card">
+      <div class="fila entre">
+        <b>Zonificación</b>
+        <span class="badge" data-testid="estado"
+              [class.badge-warning]="tono() === 'aviso'"
+              [class.badge-success]="tono() === 'ok'"
+              [class.badge-error]="tono() === 'error'">{{ etiquetaEstado() }}</span>
+      </div>
+
+      @if (estado(); as e) {
+      <div class="metricas tres text-center mt-2">
+        <div class="metrica"><span>Zonificados</span><b data-testid="zonificados">{{ totales().tagsZonificados }}</b></div>
+        <div class="metrica"><span>Usados</span><b data-testid="usados">{{ e.resumen.tagsUsados }}</b></div>
+        <div class="metrica"><span>Pendientes</span><b data-testid="pendientes-conteo">{{ e.resumen.tagsPendientes }}</b></div>
+      </div>
+      <div class="fila entre mini tenue mt-2 mb-1">
+        <span>Avance del conteo</span><span class="cifra">{{ e.resumen.porcentajeTagsContados }}%</span>
+      </div>
+      <div class="avance"><i [style.transform]="'scaleX(' + e.resumen.porcentajeTagsContados / 100 + ')'"></i></div>
+      }
+    </div>
+
     @if (estado(); as e) {
-    <div class="grid grid-cols-3 gap-2 mb-4">
-      <div class="card text-center" style="padding: 10px;">
-        <p class="text-[11px]" style="color: var(--app-text-muted);">Zonificados</p>
-        <p class="text-[20px] font-semibold num" data-testid="zonificados" style="color: var(--app-text);">{{ totales().tagsZonificados }}</p>
-      </div>
-      <div class="card text-center" style="padding: 10px;">
-        <p class="text-[11px]" style="color: var(--app-text-muted);">Usados</p>
-        <p class="text-[20px] font-semibold num" data-testid="usados" style="color: var(--app-text);">{{ e.resumen.tagsUsados }}</p>
-      </div>
-      <div class="card text-center" style="padding: 10px;">
-        <p class="text-[11px]" style="color: var(--app-text-muted);">Pendientes</p>
-        <p class="text-[20px] font-semibold num" data-testid="pendientes-conteo" style="color: var(--app-text);">{{ e.resumen.tagsPendientes }}</p>
-      </div>
-    </div>
-
-    <div class="mb-4">
-      <div class="flex justify-between text-[11px] mb-1" style="color: var(--app-text-muted);">
-        <span>Avance del conteo</span><span class="num">{{ e.resumen.porcentajeTagsContados }}%</span>
-      </div>
-      <div style="height: 6px; border-radius: 3px; background: var(--app-border);">
-        <div [style.width.%]="e.resumen.porcentajeTagsContados" style="height: 100%; border-radius: 3px; background: var(--app-primary);"></div>
-      </div>
-    </div>
-
     @if (e.tagsFuera.total > 0) {
-    <div class="status-banner status-banner-error mb-4" data-testid="tags-fuera">
+    <div class="status-banner status-banner-error" data-testid="tags-fuera">
       <ion-icon name="alert-circle-outline"></ion-icon>
       <span>
         {{ e.tagsFuera.total }} {{ e.tagsFuera.total === 1 ? 'TAG usado quedó fuera' : 'TAG usados quedaron fuera' }} de la zonificación
@@ -177,30 +156,30 @@
     }
     }
 
-    <p class="section-label mb-2">Rangos@if (puedeEditarRangos() && filas().length > 0) { · toca uno para editarlo }</p>
+    <p class="section-label">Rangos@if (puedeEditarRangos() && filas().length > 0) { · toca uno para editarlo }</p>
     @if (filas().length === 0) {
-    <div class="card text-center py-6" data-testid="sin-rangos">
-      <div class="icon-badge mx-auto mb-2"><ion-icon name="layers-outline"></ion-icon></div>
-      <p class="text-[15px] font-bold" style="color: var(--app-text);">Sin rangos de zonificación</p>
-      <p class="text-[13px] mt-1" style="color: var(--app-text-muted);">
+    <div class="card vacio-estado" data-testid="sin-rangos">
+      <div class="redondo"><ion-icon name="layers-outline"></ion-icon></div>
+      <b>Sin rangos de zonificación</b>
+      <p>
         @if (puedeEditarRangos()) { Esta agenda parte sin rangos. Usa Nuevo rango y registra el rango real instalado. } @else { Esta agenda aún no tiene rangos. }
       </p>
     </div>
     } @else {
     <!-- Cada rango es una fila propia, con aire, y se ve tocable (flecha) cuando se puede editar. -->
-    <div class="flex flex-col gap-3">
+    <div class="flex flex-col gap-2" [class.escalonado]="despliegue()">
       @for (fila of filas(); track fila.id) {
-      <div class="card flex items-center gap-3 transition active:opacity-70" style="padding: 16px; min-height: 68px;"
-           [class.card-interactive]="puedeEditarRangos()" [attr.data-testid]="'rango-' + fila.id"
+      <div class="card fila-rango"
+           [class.card-interactive]="puedeEditarRangos()" [class.presionable]="puedeEditarRangos()" [attr.data-testid]="'rango-' + fila.id"
            [attr.role]="puedeEditarRangos() ? 'button' : null" [attr.tabindex]="puedeEditarRangos() ? 0 : null"
            (click)="abrirFila(fila)" (keydown.enter)="abrirFila(fila)">
         <div class="min-w-0 flex-1 text-left">
-          <p class="truncate text-[15px] font-semibold" style="color: var(--app-text);" [attr.title]="fila.zona">{{ fila.zona }}</p>
-          <p class="mt-1 truncate text-[13px] num" style="color: var(--app-text-muted); text-align: left;">{{ fila.rango }}@if (fila.referencia) { · {{ fila.referencia }} }</p>
+          <p class="truncate font-bold" [attr.title]="fila.zona">{{ fila.zona }}</p>
+          <p class="truncate mini tenue cifra">{{ fila.rango }}@if (fila.referencia) { · {{ fila.referencia }} }</p>
         </div>
         <div class="shrink-0 text-right">
-          <p class="num text-[14px] font-semibold" style="color: var(--app-text);">{{ fila.usados ?? 0 }}/{{ fila.cantidad }} <span class="text-[11px] font-normal" style="color: var(--app-text-muted);">usados</span></p>
-          <p class="mt-1 flex items-center justify-end gap-1 text-[12px]">
+          <p class="cifra font-extrabold">{{ fila.usados ?? 0 }}/{{ fila.cantidad }} <span class="mini tenue font-normal">usados</span></p>
+          <p class="mini flex items-center justify-end gap-1">
             @if (fila.pendiente && enviando() && isOnline()) {
             <ion-spinner name="crescent" style="width: 14px; height: 14px; color: var(--app-warning);"></ion-spinner><span style="color: var(--app-warning);">Enviando…</span>
             } @else if (fila.pendiente) {
@@ -213,48 +192,25 @@
           </p>
         </div>
         @if (puedeEditarRangos()) {
-        <ion-icon name="chevron-forward-outline" class="shrink-0" style="font-size: 20px; color: var(--app-text-muted);" aria-hidden="true"></ion-icon>
+        <ion-icon name="chevron-forward-outline" class="shrink-0 tenue text-[20px]" aria-hidden="true"></ion-icon>
         }
       </div>
       }
     </div>
-    <div class="flex items-center justify-between px-1 pt-3 text-[12px]" style="color: var(--app-text-muted);">
+    <div class="fila entre mini tenue px-1">
       <span>Total@if (totales().tagsAnulados > 0) { · {{ totales().tagsAnulados }} {{ totales().tagsAnulados === 1 ? 'TAG anulado excluido' : 'TAG anulados excluidos' }} }</span>
       <span class="num">{{ totales().tagsZonificados }} TAG</span>
     </div>
     }
 
-    @if (puedeModificar()) {
-    <div class="flex flex-col gap-3 mt-4" data-testid="acciones">
-      @if (puedeEditarRangos()) {
-      <ion-button expand="block" class="btn-primary" data-testid="nuevo-rango" [disabled]="accion() !== null" (click)="nuevoRango()">Nuevo rango</ion-button>
-      }
-      <div class="flex gap-2">
-        @if (filas().length > 0) {
-        <ion-button class="btn-outline flex-1" data-testid="anular-tag" [disabled]="accion() !== null" (click)="anularTag()">Anular TAG</ion-button>
-        }
-        @if (puedeConfirmar()) {
-        <ion-button class="btn-outline flex-1" data-testid="confirmar" [disabled]="accion() !== null" (click)="confirmar()">
-          @if (accion() === 'confirmar') { <ion-spinner name="crescent" style="width: 18px; height: 18px;"></ion-spinner>&nbsp;Confirmando… } @else { Confirmar }
-        </ion-button>
-        }
-        @if (puedeReabrir()) {
-        <ion-button class="btn-outline flex-1" data-testid="reabrir" [disabled]="accion() !== null" (click)="reabrir()">
-          @if (accion() === 'reabrir') { <ion-spinner name="crescent" style="width: 18px; height: 18px;"></ion-spinner>&nbsp;Reabriendo… } @else { Reabrir }
-        </ion-button>
-        }
-      </div>
-    </div>
-    }
-
     @if (vista.tagsAnulados.length > 0) {
-    <p class="section-label mt-4 mb-2">TAG anulados</p>
-    <div class="card" style="padding-top: 4px; padding-bottom: 4px;">
+    <p class="section-label">TAG anulados</p>
+    <div class="card detalle-sku">
       @for (tag of vista.tagsAnulados; track tag.numeroTag) {
-      <div class="flex items-center justify-between gap-2 py-2" style="border-top: 0.5px solid var(--app-border);">
-        <div class="min-w-0">
-          <p class="text-[14px] font-semibold num" style="color: var(--app-text);">{{ tag.numeroTag }}</p>
-          <p class="text-[12px]" style="color: var(--app-text-muted);">{{ tag.motivo }}</p>
+      <div class="detalle-fila">
+        <div class="crece">
+          <p class="cifra font-bold">{{ tag.numeroTag }}</p>
+          <p class="mini tenue">{{ tag.motivo }}</p>
         </div>
         @if (tag.pendiente) { <span class="badge badge-warning">Pendiente de envío</span> }
       </div>
@@ -266,3 +222,31 @@
 
   </div>
 </ion-content>
+
+@if (vista() && puedeModificar()) {
+<ion-footer class="pie">
+    <div class="flex flex-col gap-2" data-testid="acciones">
+      @if (puedeEditarRangos()) {
+      <ion-button expand="block" class="btn-primary btn-grande" data-testid="nuevo-rango" [disabled]="accion() !== null" (click)="nuevoRango()">
+        <ion-icon slot="start" name="add-outline"></ion-icon>
+        Nuevo rango
+      </ion-button>
+      }
+      <div class="botones">
+        @if (filas().length > 0) {
+        <ion-button class="btn-outline" data-testid="anular-tag" [disabled]="accion() !== null" (click)="anularTag()">Anular TAG</ion-button>
+        }
+        @if (puedeConfirmar()) {
+        <ion-button class="btn-suave" data-testid="confirmar" [disabled]="accion() !== null" (click)="confirmar()">
+          @if (accion() === 'confirmar') { <ion-spinner name="crescent" style="width: 18px; height: 18px;"></ion-spinner>&nbsp;Confirmando… } @else { Confirmar }
+        </ion-button>
+        }
+        @if (puedeReabrir()) {
+        <ion-button class="btn-primary" data-testid="reabrir" [disabled]="accion() !== null" (click)="reabrir()">
+          @if (accion() === 'reabrir') { <ion-spinner name="crescent" style="width: 18px; height: 18px;"></ion-spinner>&nbsp;Reabriendo… } @else { Reabrir }
+        </ion-button>
+        }
+      </div>
+    </div>
+</ion-footer>
+}

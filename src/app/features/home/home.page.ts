@@ -4,16 +4,13 @@ import { ViewWillEnter } from '@ionic/angular';
 import {
   IonButton,
   IonContent,
+  IonFooter,
   IonHeader,
   IonIcon,
-  IonMenuButton,
-  IonButtons,
   IonSpinner,
-  IonTitle,
-  IonToolbar,
 } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
-import { alertCircleOutline, businessOutline, chevronDownOutline, informationCircleOutline, syncOutline, searchOutline, layersOutline } from 'ionicons/icons';
+import { alertCircleOutline, arrowForwardOutline, businessOutline, calendarOutline, checkmarkCircle, chevronDownOutline, chevronForwardOutline, ellipseOutline, informationCircleOutline, layersOutline, syncOutline } from 'ionicons/icons';
 import { AuthFacade } from '../../state/auth/auth.facade';
 import { PdaFacade } from '../../state/pda/pda.facade';
 import { SucursalFacade } from '../../state/sucursal/sucursal.facade';
@@ -29,7 +26,10 @@ import { OfertaActualizacionService } from '../../shared/services/oferta-actuali
 import { VigenciaDiaService } from '../../shared/services/vigencia-dia.service';
 import { ReintentoAutomaticoService } from '../../shared/services/reintento-automatico.service';
 import { ZonificacionFacade } from '../../state/zonificacion/zonificacion.facade';
-import { HeaderStatusComponent } from '../../shared/components/header-status/header-status.component';
+import { BarraSuperiorComponent } from '../../shared/components/barra-superior/barra-superior.component';
+import { SombraFinalDirective } from '../../shared/directives/sombra-final.directive';
+import { formatRutDisplay } from '../../shared/utils/rut.utils';
+import { APP_VERSION } from '../../core/version';
 
 
 @Component({
@@ -38,15 +38,13 @@ import { HeaderStatusComponent } from '../../shared/components/header-status/hea
   standalone: true,
   imports: [
     IonButton,
-    IonButtons,
     IonContent,
+    IonFooter,
     IonHeader,
     IonIcon,
-    IonMenuButton,
     IonSpinner,
-    IonTitle,
-    IonToolbar,
-    HeaderStatusComponent,
+    BarraSuperiorComponent,
+    SombraFinalDirective,
   ],
 })
 export class HomePage implements ViewWillEnter {
@@ -71,7 +69,15 @@ export class HomePage implements ViewWillEnter {
   private oferta             = inject(OfertaActualizacionService);
   private vigenciaDia        = inject(VigenciaDiaService);
 
-  isOnline = this.network.isOnline;
+  /* La tienda va en la barra de arriba: es el contexto de todo Inicio. */
+  tituloBarra = computed(() => {
+    const store = this.currentStore();
+    return store ? `${store.nombre} (${store.codigoTienda})` : 'Inicio';
+  });
+  contextoBarra = computed(() => {
+    const rut = this.auth.session()?.rutNormalizado;
+    return [rut ? formatRutDisplay(rut) : null, `v${APP_VERSION}`].filter(Boolean).join(' · ');
+  });
 
   /*
    * La jornada que se cerró sola al cambiar el día. La calcula VigenciaDiaService,
@@ -255,7 +261,7 @@ export class HomePage implements ViewWillEnter {
   terminoElDeHoy = computed(() => this.eventosFinalizados().length > 0);
 
   constructor() {
-    addIcons({ alertCircleOutline, businessOutline, chevronDownOutline, informationCircleOutline, layersOutline, syncOutline, searchOutline });
+    addIcons({ alertCircleOutline, arrowForwardOutline, businessOutline, calendarOutline, checkmarkCircle, chevronDownOutline, chevronForwardOutline, ellipseOutline, informationCircleOutline, layersOutline, syncOutline });
 
     // En cuanto haya tienda cargada, pide sus eventos.
     effect(() => {

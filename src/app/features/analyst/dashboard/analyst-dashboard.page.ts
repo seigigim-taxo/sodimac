@@ -1,10 +1,10 @@
+import { BotonMenuComponent } from '../../../shared/components/boton-menu/boton-menu.component';
 import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { Router } from '@angular/router';
 import {
   IonButtons,
   IonContent,
   IonHeader,
-  IonMenuButton,
   IonTitle,
   IonToolbar,
 } from '@ionic/angular/standalone';
@@ -136,7 +136,7 @@ export interface RecountModalData {
     IonButtons,
     IonContent,
     IonHeader,
-    IonMenuButton,
+    BotonMenuComponent,
     IonTitle,
     IonToolbar,
   ],

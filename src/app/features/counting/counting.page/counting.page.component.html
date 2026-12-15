@@ -1,126 +1,34 @@
 <ion-header>
-  <ion-toolbar>
-    <ion-buttons slot="start">
-      @if (isOnline()) {
-        <span class="conexion-indicator" style="color: var(--app-success);">● En línea</span>
-      } @else {
-        <span class="conexion-indicator" style="color: var(--app-danger, #ef4444);">● Sin conexión</span>
-      }
-    </ion-buttons>
-    <ion-title>
-      <app-header-status />
-    </ion-title>
-    <ion-buttons slot="end">
-      <ion-button (click)="abrirBuscador()" aria-label="Buscar SKU">
-        <ion-icon slot="icon-only" name="search-outline"></ion-icon>
-      </ion-button>
-      <ion-menu-button></ion-menu-button>
-    </ion-buttons>
-  </ion-toolbar>
+  <app-barra-superior [titulo]="'TAG ' + tagActual()" [grande]="true" [contexto]="zonaTexto()" [conBuscador]="true"
+    [conMenu]="true" (buscar)="abrirBuscador()"></app-barra-superior>
 </ion-header>
 
 <!--
-  El fondo de toda la pantalla cambia de color con el resultado del escaneo.
-  Ver fondoScan.
+  El fondo de toda la pantalla cambia de color con el resultado del escaneo
+  (ver fondoScan), con un marco además del tinte: se percibe de reojo.
 
-  Sin transicion a proposito: las variables CSS no se animan sin registrarlas
-  con @property, y ademas para una pistola el cambio instantaneo es mejor --lo
-  que se busca es que el ojo lo registre de reojo, no un degradado suave.
+  Sin transición a propósito: para una pistola el cambio instantáneo es mejor.
 -->
-<ion-content [style.--background]="fondoScan()">
-  <!-- Franja de TAG: siempre visible arriba del conteo -->
-  <div class="flex items-center justify-center gap-2 py-2.5 px-4"
-    style="background: var(--app-success);">
-    <span class="text-[15px] font-extrabold uppercase tracking-wide" style="color: white;">
-      TAG {{ tagActual() }}
-    </span>
-  </div>
-
-  <div class="page-inner py-6">
+<ion-content appSombraFinal [style.--background]="fondoScan()" [class.destello-ok]="destello() === 'ok'"
+  [class.destello-mal]="destello() === 'mal'">
+  <div class="page-inner" [class.capturando]="!!skuPendiente()">
 
     <!--
       No se pudo abrir la sesion: el escaner queda bloqueado y esto lo explica.
 
-      Va arriba de todo y con sus botones, no al pie: es un estado que impide
-      trabajar, asi que el operador tiene que toparselo al entrar y no despues
-      de recorrer la pantalla buscando por que el escaner no responde.
+      Va arriba de todo, y sus botones en el pie: es un estado que impide
+      trabajar, asi que el operador tiene que toparselo al entrar.
 
       El resultado del escaneo, en cambio, sigue pegado al input mas abajo: ese
       es feedback de una lectura puntual y tiene que estar donde el operador ya
       esta mirando.
     -->
     @if (errorSesion()) {
-    <div class="status-banner status-banner-error mb-4">
+    <div class="status-banner status-banner-error">
+      <ion-icon name="alert-circle-outline"></ion-icon>
       <span>No se pudo preparar el conteo de este TAG. Avisa a tu supervisor si vuelve a pasar.</span>
     </div>
-    <div class="flex gap-2 mb-4">
-      <ion-button expand="block" class="btn-accent" style="flex: 1;" (click)="reintentarSesion()">
-        Reintentar
-      </ion-button>
-      <ion-button expand="block" fill="outline" style="flex: 1;" (click)="volverAInicio()">
-        Volver a Inicio
-      </ion-button>
-    </div>
     }
-
-    <!-- Botón de resumen de avance -->
-    <app-card-colapsable icon="stats-chart-outline" iconColor="var(--app-primary)" label="Resumen de avance"
-      [visible]="resumenVisible()" (alternar)="toggleResumen()">
-      @if (resumenCargando()) {
-        <div class="flex items-center justify-center py-4">
-          <ion-spinner name="crescent" color="primary" style="width: 24px; height: 24px;"></ion-spinner>
-        </div>
-      } @else if (resumenEvento(); as resumen) {
-        <!-- Métricas globales -->
-        <div class="grid grid-cols-2 gap-3 mb-3">
-          <div class="flex flex-col">
-            <span class="text-xs" style="color: var(--app-text-muted);">Q contado</span>
-            <span class="text-lg font-bold num" style="color: var(--app-text);">{{ resumen.qContado }}</span>
-          </div>
-          <div class="flex flex-col">
-            <span class="text-xs" style="color: var(--app-text-muted);">SKUs distintos</span>
-            <span class="text-lg font-bold num" style="color: var(--app-text);">{{ resumen.contados }}</span>
-          </div>
-        </div>
-
-        <!-- Progreso de muestra -->
-        <div class="mb-3">
-          <div class="flex items-center justify-between mb-1">
-            <span class="text-xs" style="color: var(--app-text-muted);">Avance de muestra</span>
-            <span class="text-sm font-bold num" style="color: var(--app-primary);">{{ porcentajeAvance() }}%</span>
-          </div>
-          <div class="w-full rounded-full" style="height: 8px; background: var(--app-surface);">
-            <div class="rounded-full" style="height: 8px; background: var(--app-primary); transition: width 0.3s ease;" [style.width.%]="porcentajeAvance()"></div>
-          </div>
-        </div>
-
-        <!-- Tags finalizados -->
-        <div class="flex items-center justify-between pt-3" style="border-top: 1px solid var(--app-border);">
-          <span class="text-xs" style="color: var(--app-text-muted);">Tags finalizados</span>
-          <span class="text-sm font-bold num" style="color: var(--app-success);">{{ resumen.tagsFinalizados }}</span>
-        </div>
-      }
-    </app-card-colapsable>
-
-    <!-- Header: evento + zona + total del tag en curso -->
-    <div class="flex items-start justify-between gap-3 mb-5">
-      <div class="flex flex-col min-w-0">
-        <h2 class="text-xl font-extrabold leading-tight truncate" style="color: var(--app-text);">
-          @if (currentEvent(); as e) {
-          {{ e.nombre }}
-          } @else {
-          Conteo
-          }
-        </h2>
-        @if (zonaActual(); as zona) {
-        <p class="text-[13px] mt-0.5" style="color: var(--app-text-muted);">{{ zona.descripcion || zona.nombre }}</p>
-        }
-      </div>
-      <div class="session-badge">
-        <div class="session-badge-icon"></div>
-        <span>{{ totalItems() }} SKU(s) · <span class="num">{{ totalUnidades() }}</span> producto(s)</span>
-      </div>
-    </div>
 
     <!--
       Este TAG se reabrió solo al volver a escanearlo: estaba FINALIZADO, sin
@@ -129,11 +37,140 @@
       app — acá el operador tiene que saber que ese conteo no es nuevo.
     -->
     @if (tagRetomado()) {
-    <div class="status-banner status-banner-info mb-4">
+    <div class="status-banner status-banner-info previo">
       <ion-icon name="sync-outline"></ion-icon>
       <span>Retomando este TAG — ya tenías {{ totalItems() }} SKU(s) contados acá.</span>
     </div>
     }
+
+    <!-- ===== Modo de captura ===== -->
+    <!--
+      Pegajoso entre TAGs: el modo que el operador elige acá queda como
+      preferencia de la PDA (AjustesFacade) hasta que lo cambie, no solo
+      mientras dura este TAG. Por eso el selector va arriba del escáner y no en
+      el menú de ajustes: es a la vez la vista y el control de ese estado, así
+      que tiene que estar donde el operador ya está mirando cuando lo cambia.
+    -->
+    <ion-segment class="previo" [value]="modoCaptura()" (ionChange)="onModoChange($event)" mode="md">
+      <ion-segment-button value="cantidad">
+        <ion-label>
+          @if (modoCaptura() === 'cantidad') { <ion-icon name="checkmark-outline" class="anim-aparece"></ion-icon> }
+          Por cantidad
+        </ion-label>
+      </ion-segment-button>
+      <ion-segment-button value="uno">
+        <ion-label>
+          @if (modoCaptura() === 'uno') { <ion-icon name="checkmark-outline" class="anim-aparece"></ion-icon> }
+          Uno a uno
+        </ion-label>
+      </ion-segment-button>
+    </ion-segment>
+
+    <!--
+      Mientras se abre la sesión del TAG el escáner está bloqueado; sin esto
+      lo único que lo avisaba era el texto gris del campo, fácil de no ver.
+    -->
+    @if (sesionCargando()) {
+    <div class="cargando-linea" role="status" aria-live="polite">
+      <ion-spinner name="crescent"></ion-spinner>
+      <span>Preparando el conteo…</span>
+    </div>
+    }
+
+    <app-scan class="previo" scanType="sku"
+      [placeholder]="sesionCargando() ? 'Preparando el conteo…' : 'Escanea o ingresa SKU'"
+      [confirmLabel]="modoCaptura() === 'cantidad' ? 'Continuar' : 'Registrar'"
+      [showBanner]="false" [locked]="escanerBloqueado()"
+      [cederFoco]="modoCaptura() === 'cantidad'"
+      (scan)="onScanSku($event)"></app-scan>
+
+    <!--
+      Resultado del último escaneo, DEBAJO del campo: es donde el operador ya
+      está mirando. Cambian el color, la forma (círculo o cuadrado), el icono
+      y la palabra, no solo el color.
+
+      Cada lectura es un objeto nuevo, así que el bloque vuelve a entrar. La
+      animación es solo visual: el foco y la lectura siguiente no la esperan.
+
+      Sin lectura reciente NO se muestra nada: un cartel fijo en ese lugar deja
+      de distinguirse cuando cambia.
+    -->
+    @for (scan of lecturaReciente(); track scan) {
+    <div class="lectura anim-entrada" [class.mal]="scan.estado !== 'OK'" [class.compacta]="!!skuPendiente()" role="status">
+      <span class="marca">
+        <ion-icon [name]="scan.estado === 'OK' ? 'checkmark-outline' : scan.estado === 'ERROR' ? 'warning-outline' : 'ban-outline'"></ion-icon>
+      </span>
+      <div class="crece">
+        @if (scan.estado === 'OK') {
+        <p class="que">{{ scan.registrado ? 'Registrado' : 'Código reconocido' }}</p>
+        <p class="sku cifra">{{ scan.sku }}</p>
+        <p class="desc">
+          <!-- Primero lo que el operador tiene en la mano: el código, si fue eso lo que escaneó. -->
+          @if (scan.codigoBarrasEscaneado) {
+            Código {{ scan.codigoBarras }}
+            @if (scan.descripcion) { · {{ scan.descripcion }} }
+          } @else {
+            @if (scan.descripcion) { {{ scan.descripcion }} }
+            @if (scan.codigoBarras) { · Código {{ scan.codigoBarras }} }
+          }
+        </p>
+        } @else if (scan.estado === 'ERROR') {
+        <p class="que">No se registró</p>
+        <p class="sku cifra">{{ scan.sku }}</p>
+        <p class="desc">{{ scan.mensaje }}</p>
+        } @else {
+        <p class="que">No está en la muestra</p>
+        <p class="sku cifra">{{ scan.sku }}</p>
+        <p class="desc">No se registró</p>
+        }
+      </div>
+    </div>
+    }
+
+    <!-- ===== Cantidad del SKU capturado (solo modo "por cantidad") ===== -->
+    @if (skuPendiente()) {
+    <div class="anim-entrada">
+      <p class="field-label">Cantidad</p>
+      <ion-input #cantidadInput type="number" inputmode="numeric" min="0" [value]="cantidad()"
+        (ionInput)="onCantidadInput($event)" (keyup.enter)="guardarCantidad()" aria-label="Cantidad"
+        class="input-base cantidad-grande"></ion-input>
+    </div>
+
+    <!-- Aviso mientras tipea: el diálogo de confirmación llega recién al guardar. -->
+    @if (cantidadEsAlta()) {
+    <div class="status-banner status-banner-warning">
+      <ion-icon name="alert-circle-outline"></ion-icon>
+      <span>Cantidad inusualmente alta. Revisa que no sea un error de tipeo.</span>
+    </div>
+    }
+    }
+
+    <!-- Resumen de avance: una línea con lo del TAG, el detalle al tocar. -->
+    <app-card-colapsable class="previo" icon="stats-chart-outline" iconColor="var(--app-primary-text)" label="Resumen de avance"
+      [dato]="resumenDato()" [visible]="resumenVisible()" (alternar)="toggleResumen()">
+      @if (resumenCargando()) {
+        <div class="cargando-linea py-4">
+          <ion-spinner name="crescent"></ion-spinner>
+        </div>
+      } @else if (resumenEvento(); as resumen) {
+        <div class="metricas">
+          <div class="metrica"><span>Q contado</span><b>{{ resumen.qContado }}</b></div>
+          <div class="metrica"><span>SKUs distintos</span><b>{{ resumen.contados }}</b></div>
+        </div>
+
+        <div class="fila entre mt-3 mb-1">
+          <span class="mini tenue">Avance de muestra</span>
+          <b class="cifra">{{ porcentajeAvance() }}%</b>
+        </div>
+        <div class="avance"><i [style.transform]="'scaleX(' + porcentajeAvance() / 100 + ')'"></i></div>
+
+        <div class="separador"></div>
+        <div class="fila entre">
+          <span class="mini tenue">Tags finalizados</span>
+          <b class="cifra">{{ resumen.tagsFinalizados }}</b>
+        </div>
+      }
+    </app-card-colapsable>
 
     <!--
       El TAG coincide con uno ya SINCRONIZADO — inmutable, no se reabre. Se
@@ -142,7 +179,7 @@
       estorbar el escaneo normal.
     -->
     @if (hayReferenciaSincronizada()) {
-    <app-card-colapsable icon="time-outline" label="Ver conteo anterior de este TAG"
+    <app-card-colapsable class="previo" icon="time-outline" label="Ver conteo anterior de este TAG"
       [visible]="referenciaSincronizadaVisible()" (alternar)="toggleReferenciaSincronizada()">
       @if (fechaReferenciaSincronizada(); as fecha) {
       <p class="text-xs mb-3" style="color: var(--app-text-muted);">
@@ -172,7 +209,7 @@
       }
 
       <!-- Una card por fila, con buena respiración — mismo patrón que "Productos de este TAG". -->
-      <div class="flex flex-col gap-2.5">
+      <div class="flex flex-col gap-2">
         @if (referenciaSincronizadaVista() === 'lectura') {
           <!-- Una fila por lectura, en el mismo orden (más reciente primero) que trae getBySesion. -->
           @for (item of referenciaSincronizadaPorLecturaPaginado(); track $index) {
@@ -199,7 +236,7 @@
       </div>
 
       @if (hayMasReferencia()) {
-      <ion-button expand="block" fill="clear" class="mt-2" (click)="verMasReferencia()">
+      <ion-button expand="block" fill="clear" class="btn-ghost mt-2" (click)="verMasReferencia()">
         Ver más
         <ion-icon slot="end" name="chevron-down-outline"></ion-icon>
       </ion-button>
@@ -207,153 +244,17 @@
     </app-card-colapsable>
     }
 
-    <!-- ===== Modo de captura ===== -->
-    <!--
-      Pegajoso entre TAGs: el modo que el operador elige acá queda como
-      preferencia de la PDA (AjustesFacade) hasta que lo cambie, no solo
-      mientras dura este TAG. Por eso el selector va arriba del escáner y no en
-      el menú de ajustes: es a la vez la vista y el control de ese estado, así
-      que tiene que estar donde el operador ya está mirando cuando lo cambia.
-    -->
-    <div class="mb-4">
-      <ion-segment [value]="modoCaptura()" (ionChange)="onModoChange($event)" mode="md">
-        <ion-segment-button value="cantidad">
-          <ion-label>Por cantidad</ion-label>
-        </ion-segment-button>
-        <ion-segment-button value="uno">
-          <ion-label>Uno a uno</ion-label>
-        </ion-segment-button>
-      </ion-segment>
-    </div>
-
-    <!--
-      Mientras se abre la sesión del TAG el escáner está bloqueado; sin esto
-      lo único que lo avisaba era el texto gris del campo, fácil de no ver.
-    -->
-    @if (sesionCargando()) {
-    <div class="flex items-center justify-center gap-2 mb-3" role="status" aria-live="polite">
-      <ion-spinner name="crescent" color="primary" style="width: 20px; height: 20px;"></ion-spinner>
-      <span class="text-sm" style="color: var(--app-text-muted);">Preparando el conteo…</span>
-    </div>
-    }
-
-    <app-scan scanType="sku"
-      [placeholder]="sesionCargando() ? 'Preparando el conteo…' : 'Escanea o ingresa SKU'"
-      [confirmLabel]="modoCaptura() === 'cantidad' ? 'Continuar' : 'Registrar'"
-      [showBanner]="false" [locked]="escanerBloqueado()"
-      [cederFoco]="modoCaptura() === 'cantidad'"
-      (scan)="onScanSku($event)"></app-scan>
-
-    <!--
-      Resultado del último escaneo, DEBAJO del input.
-
-      Solo se muestra ACÁ cuando no hay tarjeta de cantidad abierta: un SKU
-      válido en modo "por cantidad" abre la tarjeta y el mensaje se muestra
-      DENTRO de ella (ver más abajo) — mostrarlo también acá lo duplicaría. Los
-      casos que SÍ se quedan en este lugar: modo "uno a uno" (no hay tarjeta), y
-      un SKU fuera de muestra en modo "por cantidad" (no llega a abrir tarjeta,
-      ver onScanSku).
-
-      Antes iba arriba del input. En modo "por cantidad" eso lo dejaba lejos de
-      donde el operador termina mirando: apenas se escanea aparece la tarjeta de
-      cantidad debajo del input y se abre el teclado numérico, que en 480x800
-      empuja el contenido hacia arriba — y el banner, un paso más arriba que el
-      input, quedaba fuera de vista mientras se tipeaba la cantidad.
-
-      Al pie de la pantalla no sirve (se leía tarde: con pistola el operador
-      mira el producto y la pantalla de reojo, y para cuando notaba un "no está
-      en la muestra" ya había disparado el código siguiente).
-    -->
-    @if (lastScan(); as scan) {
-    @if (!skuPendiente()) {
-    @if (scan.estado === 'OK') {
-    <div class="status-banner status-banner-success mt-3">
-      <span>✓
-        @if (scan.codigoBarrasEscaneado) {
-          Código <span class="num font-bold">{{ scan.codigoBarras }}</span> · SKU <span class="num font-bold">{{ scan.sku }}</span>
-        } @else {
-          SKU <span class="num font-bold">{{ scan.sku }}</span>
-          @if (scan.codigoBarras) { · Código <span class="num font-bold">{{ scan.codigoBarras }}</span> }
-        }
-        @if (scan.descripcion) { — {{ scan.descripcion }} }
-      </span>
-    </div>
-    } @else if (scan.estado === 'ERROR') {
-    <div class="status-banner status-banner-error mt-3">
-      <span>✗ SKU <span class="num font-bold">{{ scan.sku }}</span> — {{ scan.mensaje }}</span>
-    </div>
-    } @else {
-    <div class="status-banner status-banner-error mt-3">
-      <span>✗ SKU <span class="num font-bold">{{ scan.sku }}</span> no está en la muestra</span>
-    </div>
-    }
-    }
-    }
-    <!--
-      Sin lectura reciente NO se muestra nada. Antes iba un "Escanea un SKU para
-      registrar el conteo" que ocupaba el mismo lugar que el resultado: el
-      operador tenia siempre un banner delante y dejaba de distinguir cuando
-      cambiaba. El espacio vacio hace que el ✓ o el ✗ salten a la vista.
-    -->
-
-    <!-- ===== Cantidad del SKU capturado (solo modo "por cantidad") ===== -->
-    @if (skuPendiente(); as pendiente) {
-    <div class="card mt-4">
-      <!--
-        El mensaje verde vive ACÁ adentro, no como banner aparte arriba: llegar
-        a esta tarjeta ya significa que el SKU es válido (onScanSku no la abre
-        si está fuera de muestra), así que lastScan acá siempre es el 'OK' de
-        este mismo código — mostrarlo aparte era repetir la misma información
-        en dos lugares.
-      -->
-      @if (lastScan(); as scan) {
-      <div class="status-banner status-banner-success mb-3">
-        <span>✓
-          @if (scan.codigoBarrasEscaneado) {
-            Código <span class="num font-bold">{{ scan.codigoBarras }}</span> · SKU <span class="num font-bold">{{ scan.sku }}</span>
-          } @else {
-            SKU <span class="num font-bold">{{ scan.sku }}</span>
-            @if (scan.codigoBarras) { · Código <span class="num font-bold">{{ scan.codigoBarras }}</span> }
-          }
-          @if (scan.descripcion) { — {{ scan.descripcion }} }
-        </span>
-      </div>
-      }
-      <ion-input #cantidadInput type="number" inputmode="numeric" min="0" [value]="cantidad()"
-        (ionInput)="onCantidadInput($event)" (keyup.enter)="guardarCantidad()" aria-label="Cantidad"
-        class="input-base num" style="text-align: center; font-weight: 700;"></ion-input>
-
-      <!-- Aviso mientras tipea: el diálogo de confirmación llega recién al guardar. -->
-      @if (cantidadEsAlta()) {
-      <div class="status-banner status-banner-warning mt-3">
-        <ion-icon name="alert-circle-outline"></ion-icon>
-        <span>Cantidad inusualmente alta. Revisa que no sea un error de tipeo.</span>
-      </div>
-      }
-
-      <div class="flex gap-2 mt-3">
-        <ion-button expand="block" class="btn-primary" style="flex: 1;" (click)="guardarCantidad()">
-          Guardar
-        </ion-button>
-        <ion-button expand="block" fill="outline" style="flex: 1;" (click)="cancelarCaptura()">
-          Cancelar
-        </ion-button>
-      </div>
-    </div>
-    }
-
-
     @if (lecturasView().length > 0) {
-    <div class="mt-6">
-      <p class="field-label mb-3">Productos de este TAG</p>
+    <div class="previo flex flex-col gap-2">
+      <p class="section-label">Productos de este TAG</p>
 
       <ion-input [value]="busquedaSku()" (ionInput)="onBusquedaInput($event)" aria-label="Buscar producto"
-        placeholder="Buscar por SKU o descripción" class="input-base">
+        placeholder="Buscar por SKU o descripción" class="input-base mt-1">
         <ion-icon slot="start" name="search-outline"></ion-icon>
       </ion-input>
 
       @if (itemsFiltrados().length === 0) {
-      <p class="text-[13px] text-center py-4" style="color: var(--app-text-muted);">
+      <p class="buscador-aviso">
         Sin resultados para "{{ busquedaSku() }}"
       </p>
       }
@@ -361,22 +262,16 @@
       <!--
         Una fila por LECTURA, no por SKU: escanear 1234x con 12 y después 1234x
         con 5 son dos filas. Los +/- y el tacho actúan sobre esa lectura.
+
+        La cascada es solo de la primera vez que aparece la lista: filtrar no
+        vuelve a animar.
       -->
-      <div class="flex flex-col gap-2.5">
+      <div class="flex flex-col gap-2" [class.escalonado]="despliegue()">
         @for (item of itemsPaginados(); track item.lecturaId) {
         <!--
-          Tres filas, según el diseño acordado en la daily de Rodrigo:
-            1. "Código de lectura:" a la izquierda y su valor a la derecha.
-            2. SKU a la izquierda y los botones a la derecha.
-            3. Descripción completa, a todo el ancho.
-
-          La descripción va sola en su fila a propósito: antes compartía fila
-          con los botones y, al ser larga, los empujaba/recentraba según cuántas
-          líneas ocupara. Sola, puede crecer todo lo que necesite (sigue sin
-          truncarse, ver .item-desc) sin mover nada de lo de arriba.
-
-          Los ajustes con +/- no traen código de lectura: en ese caso la fila 1
-          no se muestra.
+          Código de lectura (si lo hay), SKU, descripción completa y los botones
+          en su propia fila, grandes. La descripción sola puede crecer todo lo
+          que necesite sin mover los botones de al lado.
         -->
         <div class="item-row">
           @if (item.codigoLectura) {
@@ -385,29 +280,26 @@
             <span class="item-lectura-valor">{{ item.codigoLectura }}</span>
           </div>
           }
-          <div class="flex items-center justify-between gap-3">
-            <p class="item-sku">{{ item.sku }}</p>
-            <div class="flex items-center gap-1.5 shrink-0">
-              <ion-button class="step-btn" (click)="adjustLectura(item.lecturaId, -1)">
-                <ion-icon slot="icon-only" name="remove-outline" style="font-size: 0.9rem;"></ion-icon>
-              </ion-button>
-              <span class="qty-chip">{{ item.cantidad }}</span>
-              <ion-button class="step-btn" (click)="adjustLectura(item.lecturaId, 1)" style="--color: var(--app-primary);">
-                <ion-icon slot="icon-only" name="add-outline" style="font-size: 0.9rem;"></ion-icon>
-              </ion-button>
-              <ion-button class="step-btn step-btn-danger" (click)="deleteLectura(item.lecturaId)">
-                <ion-icon slot="icon-only" name="trash-outline" style="font-size: 0.95rem;"></ion-icon>
-              </ion-button>
-            </div>
-          </div>
+          <p class="item-sku">{{ item.sku }}</p>
           <p class="item-desc">{{ item.descripcion }}</p>
+          <div class="pasos">
+            <ion-button class="step-btn" aria-label="Restar uno" (click)="adjustLectura(item.lecturaId, -1)">
+              <ion-icon slot="icon-only" name="remove-outline"></ion-icon>
+            </ion-button>
+            <span class="qty-chip">{{ item.cantidad }}</span>
+            <ion-button class="step-btn step-btn-mas" aria-label="Sumar uno" (click)="adjustLectura(item.lecturaId, 1)">
+              <ion-icon slot="icon-only" name="add-outline"></ion-icon>
+            </ion-button>
+            <ion-button class="step-btn step-btn-danger" aria-label="Eliminar lectura" (click)="deleteLectura(item.lecturaId)">
+              <ion-icon slot="icon-only" name="trash-outline"></ion-icon>
+            </ion-button>
+          </div>
         </div>
-
         }
       </div>
 
       @if (hayMasItems()) {
-      <ion-button expand="block" fill="clear" class="mt-2" (click)="verMasItems()">
+      <ion-button expand="block" fill="clear" class="btn-ghost" (click)="verMasItems()">
         Ver más
         <ion-icon slot="end" name="chevron-down-outline"></ion-icon>
       </ion-button>
@@ -415,40 +307,43 @@
     </div>
     }
 
-    <!-- Total + CTA, como la barra inferior del canvas -->
-    <div class="mt-6">
-      @if (itemsView().length > 0) {
-      <div class="total-row mb-1.5">
-        <span class="total-label">SKUs registrados</span>
-        <span class="total-value">{{ totalItems() }}</span>
-      </div>
-      <div class="total-row mb-3">
-        <span class="total-label">Total productos</span>
-        <span class="total-value">{{ totalUnidades() }}</span>
-      </div>
-      }
-      <ion-button expand="block" class="btn-accent" [disabled]="itemsView().length === 0 || finalizando()"
-        (click)="finalizarTag()">
-        <ion-icon slot="start" name="flag-outline"></ion-icon>
-        Finalizar TAG
-      </ion-button>
-
-      <!-- Única salida del TAG abierto por error: sin líneas no se puede finalizar. -->
-      @if (itemsView().length === 0) {
-      <ion-button expand="block" fill="clear" class="mt-2" (click)="descartarTag()">
-        <ion-icon slot="start" name="close-circle-outline"></ion-icon>
-        Descartar TAG
-      </ion-button>
-      }
-    </div>
-
   </div>
-
-  @if (finalizando()) {
-  <div class="flex flex-col items-center justify-center gap-3"
-    style="position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 1000;">
-    <ion-spinner name="crescent" color="light" style="width: 48px; height: 48px;"></ion-spinner>
-    <p class="text-base font-semibold" style="color: white;">Sincronizando TAG…</p>
-  </div>
-  }
 </ion-content>
+
+<!-- La acción principal, fija abajo: cambia con lo que se está haciendo. -->
+<ion-footer class="pie cede-teclado">
+  @if (errorSesion()) {
+  <div class="botones">
+    <ion-button class="btn-outline" (click)="volverAInicio()">Volver a Inicio</ion-button>
+    <ion-button class="btn-primary" (click)="reintentarSesion()">Reintentar</ion-button>
+  </div>
+  } @else if (skuPendiente()) {
+  <div class="botones">
+    <ion-button class="btn-outline" (click)="cancelarCaptura()">Cancelar</ion-button>
+    <ion-button class="btn-primary" (click)="guardarCantidad()">Guardar</ion-button>
+  </div>
+  } @else {
+  <ion-button expand="block" class="btn-primary btn-grande" [disabled]="itemsView().length === 0 || finalizando()"
+    (click)="finalizarTag()">
+    <ion-icon slot="start" name="flag-outline"></ion-icon>
+    Finalizar TAG
+  </ion-button>
+
+  <!-- Única salida del TAG abierto por error: sin líneas no se puede finalizar. -->
+  @if (itemsView().length === 0) {
+  <ion-button expand="block" fill="clear" class="btn-ghost" (click)="descartarTag()">
+    <ion-icon slot="start" name="close-circle-outline"></ion-icon>
+    Descartar TAG
+  </ion-button>
+  }
+  }
+</ion-footer>
+
+@if (finalizando()) {
+<div class="tapa" role="status">
+  <div class="tapa-tarjeta">
+    <ion-spinner name="crescent"></ion-spinner>
+    <p>Sincronizando TAG…</p>
+  </div>
+</div>
+}

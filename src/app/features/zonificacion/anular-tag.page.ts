@@ -1,13 +1,14 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ViewWillEnter } from '@ionic/angular';
-import { AlertController, IonBackButton, IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonInput, IonSpinner, IonTextarea, IonTitle, IonToolbar } from '@ionic/angular/standalone';
+import { AlertController, IonButton, IonContent, IonFooter, IonHeader, IonIcon, IonInput, IonSpinner, IonTextarea } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 import { alertCircleOutline, barcodeOutline } from 'ionicons/icons';
 import { evaluarAnulacion } from '../../domain/zonificacion/utils/formulario-rango.utils';
 import { mensajeZonificacion } from '../../domain/zonificacion/utils/mensajes-zonificacion.utils';
-import { NetworkService } from '../../shared/services/network.service';
 import { ZonificacionFacade } from '../../state/zonificacion/zonificacion.facade';
+import { BarraSuperiorComponent } from '../../shared/components/barra-superior/barra-superior.component';
+import { SombraFinalDirective } from '../../shared/directives/sombra-final.directive';
 
 const MINIMO_MOTIVO_POR_DEFECTO = 10;
 
@@ -21,16 +22,13 @@ const MINIMO_MOTIVO_POR_DEFECTO = 10;
   selector: 'app-zonificacion-anular-tag',
   templateUrl: './anular-tag.page.html',
   standalone: true,
-  imports: [IonBackButton, IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonInput, IonSpinner, IonTextarea, IonTitle, IonToolbar],
+  imports: [IonButton, IonContent, IonHeader, IonIcon, IonInput, IonSpinner, IonTextarea, IonFooter, BarraSuperiorComponent, SombraFinalDirective],
 })
 export class ZonificacionAnularTagPage implements ViewWillEnter {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private facade = inject(ZonificacionFacade);
-  private network = inject(NetworkService);
   private alertas = inject(AlertController);
-
-  isOnline = this.network.isOnline;
 
   numero = signal('');
   motivo = signal('');

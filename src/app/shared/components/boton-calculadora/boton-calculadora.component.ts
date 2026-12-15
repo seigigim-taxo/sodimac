@@ -1,6 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { IonIcon, IonModal } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
+import { hojaEntra, hojaSale } from '../../../core/movimiento/animacion-hoja';
 import { closeOutline } from 'ionicons/icons';
 import { CalculadoraComponent } from '../calculadora/calculadora.component';
 import { CalculadoraService } from '../../services/calculadora.service';
@@ -18,6 +19,8 @@ import { CalculadoraService } from '../../services/calculadora.service';
   imports: [CalculadoraComponent, IonIcon, IonModal],
 })
 export class BotonCalculadoraComponent {
+  readonly entra = hojaEntra;
+  readonly sale = hojaSale;
   private calculadora = inject(CalculadoraService);
 
   readonly abierto = this.calculadora.abierto;

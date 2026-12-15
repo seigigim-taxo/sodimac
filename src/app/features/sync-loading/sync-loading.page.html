@@ -1,12 +1,13 @@
-<ion-content class="[&::part(background)]:bg-none" style="--background: var(--app-bg-gradient);">
-  <div class="flex flex-col items-center justify-center min-h-full max-w-[420px] mx-auto px-8 gap-10">
+<!-- Pantalla de marca: siempre oscura, como el ingreso. -->
+<ion-content class="pantalla-marca tema-oscuro">
+  <div class="carga anim-aparece">
 
-    <div class="text-center">
-      <p class="text-[11px] font-bold tracking-[0.18em] uppercase mb-2" style="background: linear-gradient(90deg, #E6126A, #BF24A0, #35BEE8); -webkit-background-clip: text; background-clip: text; color: transparent;">Sodimac</p>
-      <h1 class="text-2xl font-extrabold tracking-tight" style="color: var(--app-text);">Control de inventario</h1>
+    <div class="marca-hero">
+      <p class="marca-rotulo">Sodimac</p>
+      <h1 class="chico">Control de inventario</h1>
     </div>
 
-    <div class="sync-body">
+    <div class="flex flex-col gap-3">
       <!--
         Perfil que la app no sabe atender. Va antes que el error genérico y sin
         "Reintentar": el perfil va a ser el mismo la próxima vez, así que
@@ -14,36 +15,37 @@
         productos para llegar a la misma pantalla.
       -->
       @if (perfilNoHabilitado(); as perfil) {
-        <p class="sync-step-label">
-          No tienes una muestra asignada para trabajar en esta PDA.
-        </p>
-        <p class="sync-step-label" style="font-size: 12px; opacity: 0.7;">
-          Avisa a soporte. Perfil recibido: {{ perfil }}
-        </p>
-        <ion-button expand="block" (click)="cerrarSesion()">
+        <div class="status-banner status-banner-warning anim-entrada">
+          <ion-icon name="alert-circle-outline"></ion-icon>
+          <span>
+            <b>No tienes una muestra asignada para trabajar en esta PDA.</b><br />
+            Avisa a soporte. Perfil recibido: {{ perfil }}
+          </span>
+        </div>
+        <ion-button expand="block" class="btn-primary btn-grande" (click)="cerrarSesion()">
           Cerrar sesión
         </ion-button>
       } @else if (error(); as mensaje) {
-        <p class="sync-step-label">{{ mensaje }}</p>
-        <ion-button expand="block" (click)="reintentar()">Reintentar</ion-button>
+        <div class="error-pill anim-entrada">
+          <ion-icon name="alert-circle-outline"></ion-icon>
+          <span>{{ mensaje }}</span>
+        </div>
+        <ion-button expand="block" class="btn-primary btn-grande" (click)="reintentar()">Reintentar</ion-button>
         <!--
           Salida obligatoria: si la descarga no puede completarse —sin red, o
           el operador no tiene tienda asignada— "Reintentar" no lleva a ningún
           lado y esta pantalla queda sin salida. Pasa a ser mucho más frecuente
           desde que el login manda acá cuando los datos no son del día.
         -->
-        <ion-button expand="block" fill="clear" (click)="cerrarSesion()">
+        <ion-button expand="block" fill="clear" class="btn-ghost" (click)="cerrarSesion()">
           Cerrar sesión
         </ion-button>
       } @else {
-        <p class="sync-step-label">{{ etiqueta() }}</p>
-
-        <ion-progress-bar
-          [value]="progress() / 100"
-          style="width: 100%; height: 8px; border-radius: 9999px; --background: var(--app-border); --progress-background: var(--app-info);"
-        ></ion-progress-bar>
-
-        <p class="sync-percent">{{ progress() | number:'1.0-0' }}%</p>
+        <div class="card carga-progreso">
+          <p>{{ etiqueta() }}</p>
+          <ion-progress-bar [value]="progress() / 100"></ion-progress-bar>
+          <p class="porcentaje cifra">{{ progress() | number:'1.0-0' }}%</p>
+        </div>
       }
     </div>
 

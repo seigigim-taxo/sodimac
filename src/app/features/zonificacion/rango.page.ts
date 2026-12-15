@@ -1,14 +1,15 @@
 import { Component, ElementRef, ViewChild, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ViewWillEnter } from '@ionic/angular';
-import { IonBackButton, IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonInput, IonSpinner, IonTitle, IonToolbar } from '@ionic/angular/standalone';
+import { IonButton, IonContent, IonFooter, IonHeader, IonIcon, IonInput, IonSpinner } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 import { alertCircleOutline, alertOutline, barcodeOutline, informationCircleOutline } from 'ionicons/icons';
 import { IdRango } from '../../domain/zonificacion/models/rango-zonificacion.model';
 import { evaluarFormularioRango } from '../../domain/zonificacion/utils/formulario-rango.utils';
 import { mensajeZonificacion } from '../../domain/zonificacion/utils/mensajes-zonificacion.utils';
-import { NetworkService } from '../../shared/services/network.service';
 import { ZonificacionFacade } from '../../state/zonificacion/zonificacion.facade';
+import { BarraSuperiorComponent } from '../../shared/components/barra-superior/barra-superior.component';
+import { SombraFinalDirective } from '../../shared/directives/sombra-final.directive';
 
 /* Un TAG se escanea o se escribe: acá solo cuenta lo que parece un número. */
 const soloTexto = (valor: string | null | undefined): string => (valor ?? '').toString();
@@ -28,13 +29,12 @@ const soloTexto = (valor: string | null | undefined): string => (valor ?? '').to
   selector: 'app-zonificacion-rango',
   templateUrl: './rango.page.html',
   standalone: true,
-  imports: [IonBackButton, IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonInput, IonSpinner, IonTitle, IonToolbar],
+  imports: [IonButton, IonContent, IonHeader, IonIcon, IonInput, IonSpinner, IonFooter, BarraSuperiorComponent, SombraFinalDirective],
 })
 export class ZonificacionRangoPage implements ViewWillEnter {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private facade = inject(ZonificacionFacade);
-  private network = inject(NetworkService);
 
   /*
    * `read: ElementRef` es necesario: sobre un componente de Ionic, la referencia de
@@ -44,8 +44,6 @@ export class ZonificacionRangoPage implements ViewWillEnter {
    */
   @ViewChild('desdeEl', { read: ElementRef }) desdeEl?: ElementRef<HTMLIonInputElement>;
   @ViewChild('hastaEl', { read: ElementRef }) hastaEl?: ElementRef<HTMLIonInputElement>;
-
-  isOnline = this.network.isOnline;
 
   desde = signal('');
   hasta = signal('');

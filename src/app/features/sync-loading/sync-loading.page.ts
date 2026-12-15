@@ -1,7 +1,9 @@
 import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { Router } from '@angular/router';
-import { IonButton, IonContent, IonProgressBar } from '@ionic/angular/standalone';
+import { IonButton, IonContent, IonIcon, IonProgressBar } from '@ionic/angular/standalone';
+import { addIcons } from 'ionicons';
+import { alertCircleOutline } from 'ionicons/icons';
 import { AuthFacade } from '../../state/auth/auth.facade';
 import { SincronizarDatosInicialesUseCase } from '../../application/sincronizacion/sincronizar-datos-iniciales.use-case';
 import { AnalystDashboardFacade } from '../../state/analyst/analyst-dashboard.facade';
@@ -82,14 +84,18 @@ const TOPE_ESPERA = 99;
  * próxima navegación.
  */
 const PERFILES_HABILITADOS = ['OPERADOR', 'ANALISTA_CLIENTE'];
+import { pantallaDeMarcaVisible } from '../../state/theme/theme.facade';
 
 @Component({
   selector: 'app-sync-loading',
   templateUrl: './sync-loading.page.html',
   standalone: true,
-  imports: [IonButton, IonContent, IonProgressBar, DecimalPipe],
+  imports: [IonButton, IonContent, IonIcon, IonProgressBar, DecimalPipe],
 })
 export class SyncLoadingPageComponent implements OnInit, OnDestroy {
+  ionViewWillEnter(): void { pantallaDeMarcaVisible(true); }
+  ionViewWillLeave(): void { pantallaDeMarcaVisible(false); }
+
   private router = inject(Router);
   private auth = inject(AuthFacade);
   private sincronizar = inject(SincronizarDatosInicialesUseCase);
@@ -116,6 +122,10 @@ export class SyncLoadingPageComponent implements OnInit, OnDestroy {
     }
     return ETIQUETAS[this.etapa()];
   };
+
+  constructor() {
+    addIcons({ alertCircleOutline });
+  }
 
   ngOnInit(): void {
     void this.ejecutar();

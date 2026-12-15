@@ -1,5 +1,8 @@
+import { animacionNavegacion } from './app/core/movimiento/animacion-navegacion';
+import { ANIMACIONES_DE_HOJA } from './app/core/movimiento/animacion-hoja';
 import { APP_INITIALIZER, ErrorHandler } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
+import { retirarBienvenida } from './app/core/arranque/retirar-bienvenida';
 import { provideHttpClient } from '@angular/common/http';
 import { RouteReuseStrategy, provideRouter, withPreloading, PreloadAllModules } from '@angular/router';
 import { IonicRouteStrategy, provideIonicAngular } from '@ionic/angular/standalone';
@@ -122,7 +125,7 @@ const initializeAjustes = (ajustes: AjustesFacade) => () => ajustes.init();
 bootstrapApplication(AppComponent, {
   providers: [
     { provide: RouteReuseStrategy, useClass: IonicRouteStrategy },
-    provideIonicAngular(),
+    provideIonicAngular({ navAnimation: animacionNavegacion, ...ANIMACIONES_DE_HOJA }),
     provideRouter(routes, withPreloading(PreloadAllModules)),
     provideHttpClient(),
     { provide: DATABASE_REPOSITORY_TOKEN, useClass: SqliteDatabaseRepository },
@@ -193,4 +196,7 @@ bootstrapApplication(AppComponent, {
 }).then((ref) => {
   const sync = ref.injector.get(ReportSyncService);
   sync.init();
-});
+})
+  .catch((err) => console.error('[bootstrap] la app no pudo arrancar:', err))
+  /* Haya arrancado o no, la bienvenida se retira: no puede quedar tapando la pantalla. */
+  .finally(() => void retirarBienvenida());

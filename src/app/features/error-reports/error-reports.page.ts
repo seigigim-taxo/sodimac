@@ -1,87 +1,82 @@
 import { Component, inject, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import {
-  IonHeader, IonToolbar, IonButtons, IonBackButton, IonTitle,
-  IonContent, IonRefresher, IonRefresherContent, IonText, IonList,
-  IonItemSliding, IonItem, IonIcon, IonLabel, IonBadge,
-  IonItemOptions, IonItemOption
-} from '@ionic/angular/standalone';
+import { IonButton, IonContent, IonHeader, IonIcon, IonRefresher, IonRefresherContent } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
-import { checkmarkCircle, alertCircle, timeOutline, camera, refresh, trash } from 'ionicons/icons';
+import {
+  alertCircleOutline, bugOutline, cameraOutline, checkmarkCircleOutline, refreshOutline, timeOutline, trashOutline,
+} from 'ionicons/icons';
 import { ErrorReportService } from '../../core/error-report/error-report.service';
 import { ReportSyncService } from '../../core/error-report/report-sync.service';
 import { SqliteConnectionService } from '../../core/database/sqlite-connection.service';
 import { SODIMAC_DB_NAME } from '../../core/database/sodimac.schema';
 import { ErrorReportRecord } from '../../domain/error-report/models/error-report.model';
+import { BarraSuperiorComponent } from '../../shared/components/barra-superior/barra-superior.component';
+import { SombraFinalDirective } from '../../shared/directives/sombra-final.directive';
 
 @Component({
   selector: 'app-error-reports',
   standalone: true,
   imports: [
-    CommonModule,
-    IonHeader, IonToolbar, IonButtons, IonBackButton, IonTitle,
-    IonContent, IonRefresher, IonRefresherContent, IonText, IonList,
-    IonItemSliding, IonItem, IonIcon, IonLabel, IonBadge,
-    IonItemOptions, IonItemOption,
+    IonButton, IonContent, IonHeader, IonIcon, IonRefresher, IonRefresherContent,
+    BarraSuperiorComponent, SombraFinalDirective,
   ],
   template: `
     <ion-header>
-      <ion-toolbar color="primary">
-        <ion-buttons slot="start">
-          <ion-back-button defaultHref="/home"></ion-back-button>
-        </ion-buttons>
-        <ion-title>Mis reportes</ion-title>
-      </ion-toolbar>
+      <app-barra-superior titulo="Mis reportes" volver="/home"></app-barra-superior>
     </ion-header>
 
-    <ion-content class="ion-padding">
+    <ion-content appSombraFinal>
       <ion-refresher slot="fixed" (ionRefresh)="refresh($event)">
         <ion-refresher-content></ion-refresher-content>
       </ion-refresher>
 
-      <ion-text color="medium" *ngIf="reports.length === 0" class="ion-text-center">
-        <p>No hay reportes registrados.</p>
-      </ion-text>
+      <div class="page-inner escalonado">
+        @for (report of reports; track report.id) {
+        <div class="card">
+          <div class="flex items-start justify-between gap-3">
+            <p class="titulo-tarjeta crece">
+              {{ report.descripcion.slice(0, 60) }}{{ report.descripcion.length > 60 ? '...' : '' }}
+            </p>
+            <span class="badge" [class.badge-success]="report.estado === 'ENVIADO'"
+              [class.badge-error]="report.estado === 'ERROR'"
+              [class.badge-warning]="report.estado !== 'ENVIADO' && report.estado !== 'ERROR'">
+              <ion-icon [name]="report.estado === 'ENVIADO' ? 'checkmark-circle-outline' : report.estado === 'ERROR' ? 'alert-circle-outline' : 'time-outline'"></ion-icon>
+              <span>{{ report.estado }}</span>
+            </span>
+          </div>
 
-      <ion-list>
-        <ion-item-sliding *ngFor="let report of reports">
-          <ion-item>
-            <ion-icon
-              [name]="report.estado === 'ENVIADO' ? 'checkmark-circle' : report.estado === 'ERROR' ? 'alert-circle' : 'time-outline'"
-              [color]="report.estado === 'ENVIADO' ? 'success' : report.estado === 'ERROR' ? 'danger' : 'warning'"
-              slot="start"
-            ></ion-icon>
-            <ion-label>
-              <h2>{{ report.descripcion | slice:0:60 }}{{ report.descripcion.length > 60 ? '...' : '' }}</h2>
-              <p>{{ formatDate(report.fechaCreacion) }}</p>
-              <p>{{ report.pantallaActual }}</p>
-              <p>
-                <ion-badge [color]="report.estado === 'ENVIADO' ? 'success' : report.estado === 'ERROR' ? 'danger' : 'warning'">
-                  {{ report.estado }}
-                </ion-badge>
-                <ion-icon name="camera" color="medium" *ngIf="report.screenshotPath" style="margin-left: 8px; font-size: 14px;"></ion-icon>
-                <span *ngIf="report.intentos > 0"> · Intentos: {{ report.intentos > 3 ? 3 : report.intentos }}/3</span>
-              </p>
-            </ion-label>
-          </ion-item>
+          <p class="mini tenue mt-1">{{ formatDate(report.fechaCreacion) }} · {{ report.pantallaActual }}</p>
+          @if (report.screenshotPath || report.intentos > 0) {
+          <p class="mini tenue flex items-center gap-1">
+            @if (report.screenshotPath) {
+            <ion-icon name="camera-outline" aria-hidden="true"></ion-icon>
+            <span>Captura adjunta</span>
+            }
+            @if (report.intentos > 0) {
+            <span>{{ report.screenshotPath ? '· ' : '' }}Intentos: {{ report.intentos > 3 ? 3 : report.intentos }}/3</span>
+            }
+          </p>
+          }
 
-          <ion-item-options side="end">
-            <ion-item-option
-              color="primary"
-              *ngIf="report.estado !== 'ENVIADO'"
-              (click)="retry(report)"
-            >
-              <ion-icon name="refresh" slot="icon-only"></ion-icon>
-            </ion-item-option>
-            <ion-item-option
-              color="danger"
-              (click)="deleteReport(report)"
-            >
-              <ion-icon name="trash" slot="icon-only"></ion-icon>
-            </ion-item-option>
-          </ion-item-options>
-        </ion-item-sliding>
-      </ion-list>
+          <div class="botones mt-3">
+            @if (report.estado !== 'ENVIADO') {
+            <ion-button class="btn-suave" (click)="retry(report)">
+              <ion-icon slot="start" name="refresh-outline"></ion-icon>
+              Reintentar
+            </ion-button>
+            }
+            <ion-button class="btn-peligro-suave" (click)="deleteReport(report)">
+              <ion-icon slot="start" name="trash-outline"></ion-icon>
+              Eliminar
+            </ion-button>
+          </div>
+        </div>
+        } @empty {
+        <div class="vacio-estado">
+          <div class="redondo"><ion-icon name="bug-outline"></ion-icon></div>
+          <b>No hay reportes registrados.</b>
+        </div>
+        }
+      </div>
     </ion-content>
   `,
 })
@@ -93,7 +88,7 @@ export class ErrorReportsPage implements OnInit {
   reports: ErrorReportRecord[] = [];
 
   constructor() {
-    addIcons({ checkmarkCircle, alertCircle, timeOutline, camera, refresh, trash });
+    addIcons({ alertCircleOutline, bugOutline, cameraOutline, checkmarkCircleOutline, refreshOutline, timeOutline, trashOutline });
   }
 
   async ngOnInit() {

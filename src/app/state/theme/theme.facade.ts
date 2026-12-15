@@ -3,11 +3,21 @@ import { StatusBar, Style } from '@capacitor/status-bar';
 import { THEME_STORAGE_REPOSITORY_TOKEN, Theme } from '../../domain/theme/repositories/theme-storage.repository';
 export type { Theme };
 
+/*
+ * El ingreso y la carga inicial son oscuros aunque la app esté en claro. Mientras estén a la vista la barra de estado
+ * va oscura; si no, sus iconos salen oscuros sobre fondo oscuro. Se cuenta porque al pasar de una a otra se solapan.
+ */
+const pantallasDeMarca = signal(0);
+
+export function pantallaDeMarcaVisible(visible: boolean): void {
+  pantallasDeMarca.update(n => Math.max(0, n + (visible ? 1 : -1)));
+}
+
 @Injectable({ providedIn: 'root' })
 export class ThemeFacade {
   private themeStorage = inject(THEME_STORAGE_REPOSITORY_TOKEN);
 
-  private themeSignal = signal<Theme>('light');
+  private themeSignal = signal<Theme>('dark');
 
   readonly theme  = this.themeSignal.asReadonly();
   readonly isDark = computed(() => this.themeSignal() === 'dark');
@@ -16,14 +26,14 @@ export class ThemeFacade {
     effect(() => {
       const theme = this.themeSignal();
       document.documentElement.classList.toggle('dark', theme === 'dark');
-      this.updateStatusBar(theme).catch(console.error);
+      this.updateStatusBar(pantallasDeMarca() > 0 ? 'dark' : theme).catch(console.error);
     });
   }
 
   private async updateStatusBar(theme: Theme): Promise<void> {
     try {
       await StatusBar.setStyle({ style: theme === 'dark' ? Style.Dark : Style.Light });
-      await StatusBar.setBackgroundColor({ color: theme === 'dark' ? '#1c1c1e' : '#ffffff' });
+      await StatusBar.setBackgroundColor({ color: theme === 'dark' ? '#291a46' : '#f4f0ff' });
     } catch {
       // StatusBar no disponible en web
     }

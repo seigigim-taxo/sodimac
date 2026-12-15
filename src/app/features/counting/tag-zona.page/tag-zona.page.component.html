@@ -1,26 +1,10 @@
 <ion-header>
-  <ion-toolbar>
-    <ion-buttons slot="start">
-      @if (isOnline()) {
-        <span class="conexion-indicator" style="color: var(--app-success);">● En línea</span>
-      } @else {
-        <span class="conexion-indicator" style="color: var(--app-danger, #ef4444);">● Sin conexión</span>
-      }
-    </ion-buttons>
-    <ion-title>
-      <app-header-status />
-    </ion-title>
-    <ion-buttons slot="end">
-      <ion-button (click)="abrirBuscador()" aria-label="Buscar SKU">
-        <ion-icon slot="icon-only" name="search-outline"></ion-icon>
-      </ion-button>
-      <ion-menu-button></ion-menu-button>
-    </ion-buttons>
-  </ion-toolbar>
+  <app-barra-superior titulo="Nuevo TAG" [contexto]="lineaTienda()" volver="/home" [conBuscador]="true" [conMenu]="true"
+    (buscar)="abrirBuscador()"></app-barra-superior>
 </ion-header>
 
-<ion-content style="--background: var(--app-bg-gradient);">
-  <div class="page-inner py-6">
+<ion-content appSombraFinal>
+  <div class="page-inner">
 
     <!--
       FRANJA DE AVISOS, primero y siempre.
@@ -30,41 +14,36 @@
       vista apenas el teclado subia o la lista de zonas crecia.
     -->
     @if (tagError()) {
-    <div class="error-pill mb-4">
+    <div class="error-pill">
       <ion-icon name="alert-circle-outline"></ion-icon>
       <span>{{ tagError() }}</span>
     </div>
     }
 
     @if (errorZona()) {
-    <div class="error-pill mb-4">
+    <div class="error-pill">
       <ion-icon name="alert-circle-outline"></ion-icon>
       <span>{{ errorZona() }}</span>
     </div>
     }
 
     @if (errorRonda()) {
-    <div class="error-pill mb-4">
+    <div class="error-pill">
       <ion-icon name="alert-circle-outline"></ion-icon>
       <span>{{ errorRonda() }}</span>
     </div>
     }
 
 
-    <div class="flex flex-col gap-2 mb-4">
-      <div class="flex items-center justify-between gap-3">
-        <h2 class="page-title">Nuevo TAG</h2>
-      </div>
-      <p class="page-subtitle">Escanea el TAG para empezar a contar</p>
-    </div>
+    <p class="tenue">Escanea el TAG para empezar a contar</p>
 
     <!-- ===== 1. TAG ===== -->
     <!--
       El TAG va primero porque de él sale la zona: el operador ya no la elige,
       la deriva el rango que viene del WS. Sin TAG no hay zona que mostrar.
     -->
-    <div class="card mb-4">
-      <div class="flex items-center justify-between gap-2 mb-2">
+    <div class="card">
+      <div class="fila entre mb-2">
         <p class="field-label">Tag de ubicación</p>
         @if (tagConfirmado()) {
         <span class="badge badge-success">Confirmado</span>
@@ -96,17 +75,17 @@
 
       <ion-input #tagInputEl [value]="tagConfirmado() ?? tagInputValue()"
         [disabled]="!!tagConfirmado()"
-        (ionInput)="onTagInput($event)" (keyup.enter)="confirmarTag()" placeholder="Escanea o ingresa el TAG"
+        (ionInput)="onTagInput($event)" (keyup.enter)="confirmarTag()" placeholder="Escanea o ingresa el TAG" inputmode="numeric"
         class="input-base">
         <ion-icon slot="start" name="barcode-outline"></ion-icon>
       </ion-input>
 
       @if (tagConfirmado()) {
-      <ion-button expand="block" class="btn-outline mt-4" (click)="cancelarTag()">
+      <ion-button expand="block" class="btn-outline mt-3" (click)="cancelarTag()">
         Cambiar TAG
       </ion-button>
       } @else {
-      <ion-button expand="block" class="btn-primary mt-4" (click)="confirmarTag()"
+      <ion-button expand="block" class="btn-primary mt-3" (click)="confirmarTag()"
         [disabled]="!tagInputValue().trim()">
         Confirmar TAG
       </ion-button>
@@ -121,11 +100,11 @@
       zona equivocada.
     -->
     @if (tagConfirmado() && zonaConfirmada(); as zona) {
-    <div class="card mb-4">
-      <div class="flex items-center justify-between gap-3">
-        <div class="min-w-0">
-          <p class="field-label mb-1">Zona</p>
-          <p class="text-[15px] font-bold truncate" style="color: var(--app-text);">
+    <div class="card anim-entrada">
+      <div class="fila entre">
+        <div class="crece">
+          <p class="field-label">Zona</p>
+          <p class="zona-nombre">
             {{ zona.descripcion || zona.nombre }}
           </p>
         </div>
@@ -137,25 +116,27 @@
     </div>
     }
 
-    <ion-button expand="block" class="btn-primary mt-2"
-      [disabled]="!(tagConfirmado() && zonaConfirmada()) || abriendoConteo()"
-      (click)="irAContar()">
-      @if (abriendoConteo()) {
-      <ion-spinner slot="start" name="crescent" style="width: 18px; height: 18px;"></ion-spinner>
-      Abriendo…
-      } @else {
-      <ion-icon slot="start" name="arrow-forward-outline"></ion-icon>
-      Ir a contar
-      }
-    </ion-button>
-
-    <!-- ===== Navegación al resumen ===== -->
-    @if (hayConteosEvento()) {
-    <ion-button expand="block" class="btn-outline mt-4" (click)="goToResumen()">
-      <ion-icon slot="start" name="list-outline"></ion-icon>
-      Ver resumen
-    </ion-button>
-    }
-
   </div>
 </ion-content>
+
+<ion-footer class="pie cede-teclado">
+  <ion-button expand="block" class="btn-primary btn-grande"
+    [disabled]="!(tagConfirmado() && zonaConfirmada()) || abriendoConteo()"
+    (click)="irAContar()">
+    @if (abriendoConteo()) {
+    <ion-spinner slot="start" name="crescent"></ion-spinner>
+    Abriendo…
+    } @else {
+    <ion-icon slot="start" name="arrow-forward-outline"></ion-icon>
+    Ir a contar
+    }
+  </ion-button>
+
+  <!-- ===== Navegación al resumen ===== -->
+  @if (hayConteosEvento()) {
+  <ion-button expand="block" fill="clear" class="btn-ghost" (click)="goToResumen()">
+    <ion-icon slot="start" name="list-outline"></ion-icon>
+    Ver resumen
+  </ion-button>
+  }
+</ion-footer>

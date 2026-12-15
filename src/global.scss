@@ -2,6 +2,9 @@
  * App Global CSS
  */
 
+/* Movimiento: los mismos gestos de la app del analista. */
+@use "./theme/movimiento";
+
 /* Tipografía de marca — autohospedada, funciona 100% offline (sin CDN) */
 @import "@fontsource/sora/400.css";
 @import "@fontsource/sora/700.css";
@@ -11,7 +14,7 @@
 @import "@fontsource/inter/600.css";
 @import "@fontsource/inter/700.css";
 
-h1, h2, h3, .page-title, .sync-title {
+h1, h2, h3, .page-title {
   font-family: 'Sora', var(--ion-font-family);
   letter-spacing: -0.02em;
 }
@@ -34,15 +37,48 @@ h1, h2, h3, .page-title, .sync-title {
 
 @import "@ionic/angular/css/palettes/dark.class.css";
 
-/* ===================================================================
-   App bar — barra plana con borde de 1px, como el canvas
-   =================================================================== */
-ion-header ion-toolbar {
-  --min-height: 56px;
-  --border-width: 0 0 1px 0;
-  --border-style: solid;
+/* La tarjeta de «espera»: la misma para la carga de Ionic y para la tapa del conteo. */
+@mixin tarjeta-espera {
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  min-width: 232px;
+  padding: 26px 24px;
+  border: 1px solid var(--app-border);
+  border-radius: var(--radio-tarjeta);
+  box-shadow: var(--app-sombra-hoja);
+  color: var(--app-text);
 }
 
+/*
+ * La paleta oscura de Ionic trae sus propios fondos y textos sobre .dark.ios y
+ * .dark.md: se vuelven a amarrar a los tokens de la app.
+ */
+html.dark.md,
+html.dark.ios {
+  --ion-background-color: var(--app-bg-start);
+  --ion-text-color: var(--app-text);
+  --ion-item-background: transparent;
+  --ion-card-background: var(--app-surface);
+}
+
+body {
+  font-size: 14px;
+  line-height: 1.35;
+  color: var(--app-text);
+}
+
+p {
+  margin: 0;
+}
+
+ion-content {
+  --background: var(--app-bg-gradient);
+}
+
+/* ===================================================================
+   BARRA SUPERIOR: título, conexión y contexto
+   =================================================================== */
 ion-header {
   box-shadow: none;
 
@@ -51,1052 +87,1690 @@ ion-header {
   }
 }
 
+ion-header ion-toolbar {
+  --min-height: 60px;
+  --border-width: 0 0 1px 0;
+  --border-style: solid;
+  --border-color: var(--app-border);
+  --background: var(--app-header-gradient);
+  --padding-start: 0;
+  --padding-end: 0;
+  --padding-top: 0;
+  --padding-bottom: 0;
+}
+
 ion-title {
   font-family: 'Sora', var(--ion-font-family);
-  font-size: 17px;
+  font-size: 18px;
   font-weight: 700;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
 }
 
-.conexion-indicator {
+/* ===================================================================
+   PIE: la acción principal queda fija abajo
+   =================================================================== */
+ion-footer.pie {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 16px calc(12px + var(--ion-safe-area-bottom, 0px));
+  background: var(--app-surface);
+  border-top: 1px solid var(--app-tarjeta-borde);
+  border-radius: var(--radio-tarjeta) var(--radio-tarjeta) 0 0;
+  box-shadow: var(--app-sombra-tarjeta);
+
+  &::before {
+    display: none;
+  }
+
+  ion-button {
+    margin: 0;
+  }
+
+  .pista {
+    font-size: 12px;
+    color: var(--app-text-muted);
+    text-align: center;
+  }
+}
+
+.botones {
+  display: flex;
+  gap: 8px;
+
+  > * {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+/* Sombra al final mientras quede contenido por ver (ver SombraFinalDirective). */
+ion-content::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 28px;
+  z-index: 2;
+  background: linear-gradient(to top, var(--app-sombra-final), transparent);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--motion-fast) var(--ease-out);
+}
+
+ion-content.hay-mas::after {
+  opacity: 1;
+}
+
+/* ===================================================================
+   CUERPO
+   =================================================================== */
+.page-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 420px;
+  margin: 0 auto;
+  padding: 12px 16px 16px;
+}
+
+.page-title {
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 28px;
+  color: var(--app-text);
+  margin: 0;
+}
+
+.page-subtitle {
+  font-size: 14px;
+  color: var(--app-text-muted);
+  margin: 0;
+}
+
+.page-inner > .page-subtitle {
+  margin-top: -8px;
+}
+
+.field-label,
+.section-label {
+  display: block;
   font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.2px;
-  white-space: nowrap;
+  font-weight: 700;
+  line-height: 16px;
+  color: var(--app-primary-text);
+  margin: 0 0 6px;
+}
+
+.section-label {
+  margin: 4px 0 -4px;
+}
+
+.num,
+.cifra {
+  font-variant-numeric: tabular-nums;
+}
+
+.tenue {
+  color: var(--app-text-muted);
+}
+
+.mini {
+  font-size: 12px;
+  line-height: 16px;
+}
+
+/* ===================================================================
+   TARJETAS
+   =================================================================== */
+.card {
+  display: block;
+  background: var(--app-tarjeta-fondo);
+  border: 1px solid var(--app-tarjeta-borde);
+  border-radius: var(--radio-tarjeta);
+  box-shadow: var(--app-sombra-tarjeta);
+  padding: 14px 16px;
+}
+
+.card-interactive {
+  cursor: pointer;
+  transition:
+    transform var(--motion-fast) var(--ease-out),
+    border-color var(--motion-fast) var(--ease-out);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.card-interactive:active {
+  transform: scale(var(--motion-press-scale));
+  border-color: var(--app-border-strong);
+}
+
+.card-selected {
+  border: 2px solid var(--app-primary) !important;
+  padding: 13px 15px !important;
+}
+
+.card-atenuada {
+  opacity: 0.55;
+}
+
+.fila {
   display: flex;
   align-items: center;
-  padding-inline-start: 4px;
+  gap: 10px;
+}
+
+.entre {
+  justify-content: space-between;
+}
+
+.crece {
+  flex: 1;
+  min-width: 0;
+}
+
+.separador {
+  height: 1px;
+  background: var(--app-border);
+  margin: 12px 0;
+}
+
+.titulo-tarjeta {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 22px;
+  margin: 0;
+}
+
+.icon-badge {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radio-control);
+  background: var(--app-primary-soft);
+  color: var(--app-primary-text);
+  font-size: 22px;
+}
+
+.metricas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 12px;
+}
+
+.metricas.tres {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.metrica span {
+  display: block;
+  font-size: 12px;
+  color: var(--app-text-muted);
+}
+
+.metrica b {
+  display: block;
+  font-family: 'Sora', var(--ion-font-family);
+  font-size: 22px;
+  line-height: 28px;
+  font-variant-numeric: tabular-nums;
+}
+
+.avance {
+  height: 8px;
+  border-radius: var(--radio-chip);
+  background: var(--app-border);
+  overflow: hidden;
+}
+
+/* Se escala en vez de cambiar de ancho: no hay reflujo al avanzar. */
+.avance i {
+  display: block;
+  height: 100%;
+  background: var(--app-primary);
+  transform-origin: left;
+  transition: transform var(--motion-slow) var(--ease-out);
 }
 
 /* ===================================================================
-   Tailwind component classes — design system tokens
-   Basado en el canvas de diseño Safin360 · Control de Inventario:
-   superficies planas, bordes de 1px, radios de 16px, controles de
-   56px, etiquetas micro en monoespaciada y numerales tabulares.
+   ETIQUETAS (sin píldoras)
    =================================================================== */
-@layer components {
-
-  /* ---------- LAYOUT ---------- */
-  .page-inner {
-    @apply flex flex-col;
-    @apply max-w-[420px] mx-auto px-5;
-    @apply gap-6;
-  }
-
-  .page-title {
-    @apply text-2xl font-extrabold leading-tight;
-    color: var(--app-text);
-  }
-
-  .page-subtitle {
-    @apply text-sm leading-relaxed;
-    color: var(--app-text-muted);
-  }
-
-  /*
-   * Etiqueta micro en monoespaciada — el recurso tipográfico que ordena
-   * el canvas: campos, secciones y encabezados de bloque.
-   */
-  .field-label {
-    @apply block text-[11px] font-medium uppercase;
-    font-family: theme('fontFamily.mono');
-    letter-spacing: 0.08em;
-    color: var(--app-text-muted);
-  }
-
-  .section-label {
-    @apply block text-[11px] font-medium uppercase mb-3;
-    font-family: theme('fontFamily.mono');
-    letter-spacing: 0.08em;
-    color: var(--app-text-muted);
-  }
-
-  /* Numerales: códigos, cantidades, fechas y totales */
-  .num {
-    font-family: theme('fontFamily.mono');
-    @apply tabular-nums;
-  }
-
-  /* ---------- BUTTONS ---------- */
-  .btn-primary {
-    --background: var(--app-primary);
-    --background-hover: var(--app-primary-hover);
-    --background-activated: var(--app-primary-active);
-    --background-disabled: var(--app-surface);
-    --border-radius: 16px;
-    --box-shadow: 0 8px 24px -8px rgba(230, 18, 106, 0.45);
-    --color: #ffffff;
-    --opacity-disabled: 1;
-    --padding-start: 1.25rem;
-    --padding-end: 1.25rem;
-
-    @apply w-full text-[15px] font-semibold normal-case tracking-normal;
-    @apply transition-transform duration-150;
-    min-height: 56px;
-    text-transform: none;
-
-    &:not([disabled]):active {
-      transform: scale(0.98);
-    }
-
-    &[disabled] {
-      --box-shadow: none;
-      opacity: 0.4;
-    }
-  }
-
-  /* Variante morada — acciones de cierre/finalización */
-  .btn-accent {
-    --background: var(--app-accent);
-    --background-hover: var(--app-accent);
-    --background-activated: var(--app-accent);
-    --background-disabled: var(--app-surface);
-    --border-radius: 16px;
-    --box-shadow: 0 8px 24px -8px rgba(63, 32, 135, 0.45);
-    --color: #ffffff;
-    --opacity-disabled: 1;
-    --padding-start: 1.25rem;
-    --padding-end: 1.25rem;
-
-    @apply w-full text-[15px] font-semibold;
-    @apply transition-transform duration-150;
-    min-height: 56px;
-    text-transform: none;
-
-    &:not([disabled]):active {
-      transform: scale(0.98);
-    }
-
-    &[disabled] {
-      --box-shadow: none;
-      opacity: 0.4;
-    }
-  }
-
-  /* Variante contorno — acción secundaria sobre superficie */
-  .btn-outline {
-    --background: var(--app-surface);
-    --background-hover: var(--app-surface-hover);
-    --border-radius: 16px;
-    --box-shadow: 0 1px 2px rgba(27, 31, 36, 0.06);
-    --color: var(--app-text);
-    --padding-start: 1.25rem;
-    --padding-end: 1.25rem;
-
-    @apply w-full text-[15px] font-semibold;
-    min-height: 56px;
-    text-transform: none;
-    border: 1px solid var(--app-border);
-    border-radius: 16px;
-
-    &:not([disabled]):active {
-      transform: scale(0.98);
-    }
-  }
-
-  .btn-ghost {
-    --background: transparent;
-    --background-hover: var(--app-surface-hover);
-    --color: var(--app-primary);
-    --border-radius: 16px;
-    --padding-start: 1rem;
-    --padding-end: 1rem;
-
-    @apply w-full min-h-[48px] text-[14px] font-semibold;
-    text-transform: none;
-
-    &:active {
-      transform: scale(0.98);
-    }
-  }
-
-  /* ---------- INPUTS ---------- */
-  .input-base {
-    color: var(--app-text) !important;
-    --background: var(--app-surface);
-    --border-radius: 16px;
-    --border-color: var(--app-border);
-    --border-style: solid;
-    --border-width: 1px;
-    --highlight-color-focused: var(--app-primary);
-    --placeholder-color: var(--app-placeholder);
-    --color: var(--app-text);
-    --padding-start: 1rem;
-    --padding-end: 1rem;
-    --padding-top: 14px;
-    --padding-bottom: 14px;
-
-    @apply w-full text-[15px] transition-shadow duration-200;
-    min-height: 56px;
-
-    /*
-     * El radio también en el host, no solo en la variable de Ionic.
-     *
-     * --border-radius solo lo consume el .input-wrapper interno —de ahí el
-     * fondo redondeado—, pero el anillo de foco de abajo es un box-shadow
-     * sobre el propio ion-input, y sin radio propio salía cuadrado y rompía el
-     * diseño al enfocar. Se lee de la misma variable para que no se separen.
-     */
-    border-radius: var(--border-radius);
-
-    ion-icon[slot='start'] {
-      color: var(--app-text-muted);
-      margin-inline-end: 0.75rem;
-      font-size: 1.15rem;
-    }
-
-    &:focus-within {
-      --border-color: var(--app-border-focus);
-      box-shadow: 0 0 0 3px var(--app-focus-ring);
-    }
-  }
-
-  /*
-   * Sin la barra inferior del modo Material: es un subrayado recto de 2px que
-   * no sigue el radio, choca con el input redondeado y encima se pinta verde o
-   * roja según la validación, algo que acá ya se comunica con el texto de error
-   * bajo el campo.
-   *
-   * Va con el selector de elemento delante y no dentro de .input-base a
-   * propósito. Ionic corre en modo scoped, no shadow DOM: sus estilos compiten
-   * en la cascada del documento y se inyectan DESPUÉS de la capa `components`
-   * de Tailwind, así que con la misma especificidad ganaba
-   * .sc-ion-input-md-h { --highlight-height: 2px }. Con ion-input delante,
-   * (0,1,1) le gana a (0,1,0).
-   *
-   * Los colores de válido e inválido se igualan al borde normal porque Ionic
-   * también los usa como --border-color cuando el control tiene estado; sin
-   * esto el contorno seguiría tiñéndose aunque la barra ya no se vea.
-   */
-  ion-input.input-base {
-    --highlight-height: 0;
-    --highlight-color-valid: var(--app-border);
-    --highlight-color-invalid: var(--app-border);
-  }
-
-  /* ---------- CARDS ---------- */
-  .card {
-    @apply rounded-2xl p-4 border transition-all duration-200;
-    background: var(--app-surface);
-    border-color: var(--app-border);
-    box-shadow: 0 1px 2px rgba(27, 31, 36, 0.04);
-  }
-
-  .card-interactive {
-    @apply cursor-pointer;
-    &:hover {
-      border-color: var(--app-border-strong);
-    }
-  }
-
-  .card-selected {
-    border-color: var(--app-primary) !important;
-    background: color-mix(in srgb, var(--app-primary) 5%, var(--app-surface)) !important;
-    box-shadow: 0 0 0 1px var(--app-primary), 0 4px 16px -4px rgba(230, 18, 106, 0.18) !important;
-  }
-
-  /* ---------- BADGES (píldoras de estado) ---------- */
-  .badge {
-    @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-1;
-    @apply text-[11px] font-semibold uppercase tracking-wider;
-    background: var(--app-surface-hover);
-    color: var(--app-text-muted);
-    border: 1px solid var(--app-border);
-
-    ion-icon {
-      font-size: 0.85rem;
-    }
-  }
-
-  .badge-success {
-    background: var(--app-success-bg);
-    border-color: var(--app-success-border);
-    color: var(--app-success);
-  }
-
-  .badge-warning {
-    background: var(--app-warning-bg);
-    border-color: var(--app-warning-border);
-    color: var(--app-warning);
-  }
-
-  .badge-error {
-    background: var(--app-error-surface);
-    border-color: var(--app-error-border);
-    color: var(--app-error-text);
-  }
-
-  /* ---------- TAG CHIPS (sugerencias de reconteo) ---------- */
-  .tag-chip {
-    --border-radius: 16px;
-    --border-color: var(--app-primary);
-    --color: var(--app-primary);
-    --background: transparent;
-    text-transform: none;
-    font-size: 0.8rem;
-    font-weight: 600;
-    letter-spacing: 0.02em;
-    height: 32px;
-    min-height: 32px;
-  }
-
-  /* ---------- DATA ROWS ---------- */
-  .store-row {
-    @apply flex justify-between items-center gap-3;
-    padding: 0.625rem 0;
-    border-bottom: 1px solid var(--app-border);
-
-    &:first-child { padding-top: 0; }
-
-    &:last-child {
-      border-bottom: none;
-      padding-bottom: 0;
-    }
-  }
-
-  .store-label {
-    @apply text-[13px];
-    color: var(--app-text-muted);
-  }
-
-  .store-value {
-    @apply text-sm font-medium text-right;
-    color: var(--app-text);
-  }
-
-  /* ---------- EVENT CARDS ---------- */
-  .event-card {
-    @apply rounded-2xl p-4 border cursor-pointer transition-all duration-200;
-    background: var(--app-surface);
-    border-color: var(--app-border);
-    box-shadow: 0 1px 2px rgba(27, 31, 36, 0.04);
-
-    &:hover {
-      border-color: var(--app-border-strong);
-    }
-  }
-
-  .event-name {
-    @apply text-[15px] font-bold mb-3;
-    color: var(--app-text);
-  }
-
-  .event-detail {
-    @apply flex justify-between items-center mb-2;
-    &:last-child { margin-bottom: 0; }
-  }
-
-  .event-detail-label {
-    @apply text-[13px];
-    color: var(--app-text-muted);
-  }
-
-  .event-detail-value {
-    @apply text-sm font-medium;
-    color: var(--app-text);
-  }
-
-  /* ---------- TAG CONFIRMED ---------- */
-  .tag-confirmed {
-    @apply flex items-center gap-3 mt-4 px-4 py-3 rounded-2xl text-sm font-semibold;
-    background: var(--app-success-bg);
-    border: 1px solid var(--app-success-border);
-    color: var(--app-success);
-  }
-
-  /* ---------- ERROR PILL ---------- */
-  .error-pill {
-    @apply flex items-start gap-3 px-4 py-3.5 rounded-2xl text-[13px] font-medium;
-    background: var(--app-error-surface);
-    border: 1px solid var(--app-error-border);
-    color: var(--app-error-text);
-
-    ion-icon {
-      @apply text-lg shrink-0;
-      color: var(--app-error);
-      margin-top: 1px;
-    }
-  }
-
-  /* ---------- WARNING PILL ---------- */
-  .warning-pill {
-    @apply flex items-start gap-3 px-4 py-3.5 rounded-2xl text-[13px] font-medium;
-    background: var(--app-warning-bg);
-    border: 1px solid var(--app-warning-border);
-    color: var(--app-warning);
-
-    ion-icon {
-      @apply text-lg shrink-0;
-      margin-top: 1px;
-    }
-  }
-
-  /* ---------- SUCCESS PILL ---------- */
-  .success-pill {
-    @apply flex items-center gap-2 px-4 py-3 rounded-2xl text-sm font-semibold;
-    background: var(--app-success-bg);
-    border: 1px solid var(--app-success-border);
-    color: var(--app-success);
-  }
-
-  /* ---------- HINT TEXT ---------- */
-  .hint-text {
-    @apply text-[12px] mt-3;
-    color: var(--app-text-muted);
-  }
-
-  /* ---------- ICON BADGE (círculo de estado) ---------- */
-  .icon-badge {
-    @apply flex items-center justify-center rounded-2xl shrink-0;
-    width: 44px;
-    height: 44px;
-    background: color-mix(in srgb, var(--app-primary) 10%, transparent);
-    color: var(--app-primary);
-
-    ion-icon { font-size: 1.35rem; }
-  }
-
-  /* ---------- THEME TOGGLE ---------- */
-  .theme-toggle-btn {
-    --background: var(--app-surface);
-    --background-hover: var(--app-surface-hover);
-    --color: var(--app-primary);
-    --border-radius: 16px;
-    --padding-start: 0;
-    --padding-end: 0;
-    --box-shadow: none;
-
-    @apply min-w-[48px] min-h-[48px];
-    border: 1px solid var(--app-border);
-
-    &:hover {
-      border-color: var(--app-border-focus);
-    }
-  }
-
-  /* ---------- ZONE SELECT ---------- */
-  .zone-select {
-    --background: var(--app-surface);
-    --border-radius: 16px;
-    --padding-start: 1rem;
-    --padding-end: 1rem;
-    --padding-top: 14px;
-    --padding-bottom: 14px;
-    --placeholder-color: var(--app-placeholder);
-    --color: var(--app-text);
-
-    @apply w-full min-h-[56px] text-[15px] transition-shadow duration-200;
-    border: 1px solid var(--app-border);
-    border-radius: 16px;
-
-    &:focus-within {
-      border-color: var(--app-border-focus);
-      box-shadow: 0 0 0 3px var(--app-focus-ring);
-    }
-  }
-
-  /* ---------- MENU ---------- */
-  .menu-user-info {
-    @apply text-center;
-    padding: 1.5rem 1rem;
-    margin-bottom: 0.5rem;
-    border-bottom: 1px solid var(--app-menu-border);
-  }
-
-  .menu-user-name {
-    @apply text-base font-bold mb-1;
-    color: var(--app-menu-text);
-    margin: 0;
-  }
-
-  /*
-   * Versión de la build. Discreta: es dato de soporte, no información que el
-   * operador necesite para contar.
-   *
-   * Van dos clases y no una porque los fondos son opuestos: el login es claro
-   * y el menú va sobre el violeta de --app-menu-bg, donde un gris pensado para
-   * fondo claro queda ilegible.
-   */
-  .version-app {
-    @apply text-[11px];
-    color: var(--app-text-muted);
-    text-align: center;
-    margin: 0.75rem 0 0;
-    letter-spacing: 0.04em;
-  }
-
-  /* Columna de alto completo para poder anclar la versión al pie del menú. */
-  .menu-columna {
-    @apply flex flex-col;
-    min-height: 100%;
-  }
-
-  .version-menu {
-    @apply text-[11px];
-    color: var(--app-menu-text-muted);
-    text-align: center;
-    /* Empuja al pie: con el menú corto queda abajo, con el menú largo apenas
-       separado del último ítem. */
-    margin: auto 0 0;
-    padding-top: 1.5rem;
-    letter-spacing: 0.04em;
-  }
-
-  .menu-user-rut {
-    @apply text-[13px];
-    color: var(--app-menu-text-muted);
-    margin: 0;
-  }
-
-  .menu-list {
-    background: transparent;
-    padding: 0.5rem;
-  }
-
-  .menu-logout-item {
-    --background: transparent;
-    --color: var(--app-error);
-    --border-radius: 12px;
-    --padding-start: 0.75rem;
-    --padding-end: 0.75rem;
-
-    ion-icon {
-      color: var(--app-error);
-    }
-  }
-
-  .menu-theme-item {
-    --background: transparent;
-    --color: var(--app-menu-text);
-    --border-radius: 12px;
-    --padding-start: 0.75rem;
-    --padding-end: 0.75rem;
-
-    ion-icon {
-      color: var(--app-menu-text);
-      font-size: 1.4rem;
-    }
-  }
-
-  .menu-section {
-    margin-bottom: 0.5rem;
-    padding: 0 0.5rem;
-    border-bottom: 1px solid var(--app-menu-border);
-    padding-bottom: 0.5rem;
-  }
-
-  .menu-section-title {
-    @apply flex items-center gap-2 text-[11px] font-medium uppercase;
-    font-family: theme('fontFamily.mono');
-    letter-spacing: 0.08em;
-    color: var(--app-menu-text-muted);
-    padding: 0.75rem 0.75rem 0.25rem;
-    margin: 0;
-
-    ion-icon {
-      font-size: 1rem;
-    }
-  }
-
-  .menu-store-list {
-    background: transparent;
-    padding: 0.25rem 0;
-  }
-
-  .menu-store-item {
-    --background: transparent;
-    --color: var(--app-menu-text);
-    --border-radius: 12px;
-    --padding-start: 0.75rem;
-    --padding-end: 0.75rem;
-
-    ion-icon {
-      color: var(--app-primary);
-    }
-  }
-
-  .menu-store-selected {
-    --background: color-mix(in srgb, var(--app-primary) 15%, transparent);
-    --color: var(--app-primary);
-    font-weight: 600;
-  }
-
-  /* ---------- SCANNER ---------- */
-  .scan-container {
-    @apply flex flex-col gap-4;
-  }
-
-  .status-banner {
-    @apply flex items-center gap-2 rounded-2xl px-4 py-3 text-[13px] font-medium;
-    border: 1px solid transparent;
-  }
-
-  .status-banner-info {
-    background: var(--app-surface);
-    border-color: var(--app-border);
-    color: var(--app-text-muted);
-  }
-
-  .status-banner-success {
-    background: var(--app-success-bg);
-    border-color: var(--app-success-border);
-    color: var(--app-success);
-  }
-
-  .status-banner-error {
-    background: var(--app-error-surface);
-    border-color: var(--app-error-border);
-    color: var(--app-error-text);
-  }
-
-  .status-banner-warning {
-    background: var(--app-warning-bg);
-    border-color: var(--app-warning-border);
-    color: var(--app-warning);
-  }
-
-  /*
-   * Franja que además de avisar ofrece una acción.
-   *
-   * Va en DOS filas —texto arriba, botones abajo— y no en una. En la pantalla
-   * de 480px de la PDA, dos botones en la misma línea le dejan al texto una
-   * columna de cuatro palabras: "Hay una / versión / nueva de la / app (1.0.5)."
-   * El aviso deja de leerse de un vistazo, que es lo único que tiene que hacer.
-   */
-  .status-banner-acciones {
-    @apply flex-col items-stretch gap-2;
-
-    .banner-linea {
-      @apply flex items-center gap-2;
-    }
-
-    .banner-acciones {
-      @apply flex items-center justify-center gap-1;
-    }
-  }
-
-  .btn-manual-input {
-    --background: var(--app-primary);
-    --background-hover: var(--app-primary-hover);
-    --background-activated: var(--app-primary-active);
-    --border-radius: 16px;
-    --box-shadow: 0 8px 24px -8px rgba(230, 18, 106, 0.45);
-    --color: #ffffff;
-
-    @apply w-full text-[15px] font-semibold;
-    min-height: 56px;
-    text-transform: none;
-  }
-
-  .scan-form {
-    @apply flex flex-col gap-3;
-  }
-
-  /* ---------- SYNC / LOADING SCREEN ---------- */
-  .sync-container {
-    @apply flex flex-col items-center justify-center;
-    min-height: 100%;
-    padding: 2rem;
-    gap: 3rem;
-  }
-
-  .sync-logo {
-    @apply flex flex-col items-center gap-4;
-
-    img {
-      width: 96px;
-      height: 96px;
-      object-fit: contain;
-    }
-  }
-
-  .sync-title {
-    @apply text-2xl font-extrabold;
-    color: var(--app-text);
-  }
-
-  .sync-body {
-    @apply flex flex-col items-center gap-4 w-full;
-    max-width: 320px;
-  }
-
-  .sync-step-label {
-    @apply text-[13px] font-medium text-center;
-    color: var(--app-text-muted);
-    min-height: 1.5rem;
-    transition: opacity 0.2s;
-  }
-
-  .sync-bar-track {
-    @apply w-full rounded-full overflow-hidden;
-    height: 8px;
-    background: var(--app-border);
-  }
-
-  .sync-bar-fill {
-    height: 100%;
-    border-radius: 9999px;
-    background: var(--app-info);
-    transition: width 0.12s linear;
-  }
-
-  .sync-percent {
-    @apply text-3xl font-extrabold tabular-nums;
-    font-family: theme('fontFamily.mono');
-    color: var(--app-info);
-  }
-
-  .sync-error {
-    @apply text-[13px] font-medium text-center px-4 py-3 rounded-2xl;
-    background: var(--app-error-surface);
-    color: var(--app-error-text);
-    border: 1px solid var(--app-error-border);
-  }
-
-  /* ---------- SESSION BADGE ---------- */
-  .session-badge {
-    @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 shrink-0;
-    @apply text-[11px] font-semibold uppercase tracking-wider;
-    background: var(--app-success-bg);
-    border: 1px solid var(--app-success-border);
-    color: var(--app-success);
-  }
-
-  .session-badge-icon {
-    @apply w-2 h-2 rounded-full shrink-0;
-    background: var(--app-success);
-  }
-
-  /* ---------- COUNTING LIST TABS ---------- */
-  /*
-   * Sticky normal (no ion-toolbar): ver comentario en el HTML — dentro de un
-   * toolbar, Ionic fuerza colores neutros del propio toolbar sobre el segment.
-   */
-  .counting-tabs-sticky {
-    position: sticky;
-    top: 0;
-    z-index: 5;
-    background: var(--app-bg-gradient);
-    padding-top: 0.25rem;
-    padding-bottom: 0.75rem;
-    margin-top: -0.25rem;
-  }
-
-  /*
-   * Botones planos en vez de ion-segment: Ionic aplica CSS muy distinto entre
-   * modo iOS (pill con fondo lleno) y modo Material —el que usa Android por
-   * defecto—, donde el "indicador" del segment es solo una línea de 2px, no
-   * un fondo. Pelear contra esas variables internas (--indicator-color,
-   * --color-checked, además de otro override si el segment vive en un
-   * ion-toolbar) resultó frágil. Con markup propio, el color y contraste
-   * quedan 100% bajo nuestro control, sin sorpresas por plataforma.
-   */
-  .tabs-shell {
-    display: flex;
-    gap: 4px;
-    background: var(--app-surface);
-    border: 1px solid var(--app-border);
-    border-radius: 16px;
-    padding: 4px;
-    box-shadow: 0 1px 2px rgba(27, 31, 36, 0.04);
-  }
-
-  .tab-btn {
-    flex: 1 1 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 0.2rem;
-    min-height: 48px;
-    border: none;
-    border-radius: 12px;
-    background: transparent;
-    font-family: inherit;
-    font-weight: 600;
-    font-size: 0.75rem;
-    letter-spacing: 0;
-    cursor: pointer;
-    transition: background 0.2s ease, color 0.2s ease;
-    -webkit-tap-highlight-color: transparent;
-    padding: 0.375rem 0.4rem;
-
-    ion-icon {
-      font-size: 1rem;
-      flex-shrink: 0;
-    }
-  }
-
-  .tab-btn-row {
-    display: flex;
-    align-items: center;
-    gap: 0.3rem;
-    max-width: 100%;
-
-    span:not(.tab-badge) {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-  }
-
-  .tab-badge {
-    font-family: theme('fontFamily.mono');
-    font-size: 0.6875rem;
-    font-weight: 700;
-    min-width: 20px;
+.badge {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+  padding: 0 8px;
+  border-radius: var(--radio-chip);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--app-text-secondary);
+  background: color-mix(in srgb, var(--app-text) 8%, transparent);
+}
+
+.badge-success {
+  color: color-mix(in srgb, var(--app-success) 80%, var(--app-text));
+  background: color-mix(in srgb, var(--app-success) 14%, transparent);
+}
+
+.badge-warning {
+  color: color-mix(in srgb, var(--app-warning) 80%, var(--app-text));
+  background: color-mix(in srgb, var(--app-warning) 14%, transparent);
+}
+
+.badge-error {
+  color: var(--app-error-text);
+  background: color-mix(in srgb, var(--app-error) 16%, transparent);
+}
+
+/* ===================================================================
+   AVISOS: la misma terminación de tarjeta, con un tinte
+   =================================================================== */
+.status-banner,
+.error-pill {
+  --tinte: var(--app-title);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 4px 10px;
+  padding: 12px 14px;
+  border-radius: var(--radio-tarjeta);
+  background: var(--app-tarjeta-fondo);
+  border: 1px solid var(--app-tarjeta-borde);
+  box-shadow: var(--app-sombra-tarjeta);
+  font-size: 14px;
+  animation: aparecer var(--motion-base) var(--ease-out) backwards;
+
+  > ion-icon {
+    flex: none;
+    font-size: 22px;
+    color: var(--tinte);
+  }
+
+  > ion-spinner {
+    flex: none;
+    width: 20px;
     height: 20px;
-    border-radius: 999px;
-    padding: 0 6px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
+    color: var(--tinte);
   }
 
-  .tab-en-curso { color: var(--app-primary); }
-  .tab-en-curso .tab-badge { background: rgba(230, 18, 106, 0.15); color: var(--app-primary); }
-  .tab-en-curso.active {
-    background: #A80E58;
-    color: #ffffff;
+  > span {
+    flex: 1;
+    min-width: 0;
   }
-  .tab-en-curso.active .tab-badge { background: rgba(255, 255, 255, 0.25); color: #ffffff; }
+}
 
-  .tab-pendientes { color: #3F2087; }
-  .tab-pendientes .tab-badge { background: rgba(63, 32, 135, 0.15); color: #3F2087; }
-  .tab-pendientes.active {
-    background: #3F2087;
-    color: #ffffff;
-  }
-  .tab-pendientes.active .tab-badge { background: rgba(255, 255, 255, 0.25); color: #ffffff; }
+.status-banner-success {
+  --tinte: var(--app-success);
+  background: linear-gradient(var(--app-success-bg), var(--app-success-bg)), var(--app-surface);
+  border-color: var(--app-success-border);
+}
 
-  .tab-sincronizados { color: var(--app-success); }
-  .tab-sincronizados .tab-badge { background: rgba(34, 197, 94, 0.15); color: var(--app-success); }
-  .tab-sincronizados.active {
-    background: #15803D;
-    color: #ffffff;
-  }
-  .tab-sincronizados.active .tab-badge { background: rgba(255, 255, 255, 0.25); color: #ffffff; }
+.status-banner-warning {
+  --tinte: var(--app-warning);
+  background: linear-gradient(var(--app-warning-bg), var(--app-warning-bg)), var(--app-surface);
+  border-color: var(--app-warning-border);
+}
 
-  /* ---------- COUNTING STATUS BADGES ---------- */
-  .status-in-progress {
-    background: rgba(230, 18, 106, 0.12);
-    color: var(--app-primary);
-  }
+.status-banner-error,
+.error-pill {
+  --tinte: var(--app-error);
+  color: var(--app-error-text);
+  background: linear-gradient(var(--app-error-surface), var(--app-error-surface)), var(--app-surface);
+  border-color: var(--app-error-border);
+}
 
-  .status-completed {
-    background: rgba(63, 32, 135, 0.12);
-    color: #3F2087;
-  }
+.status-banner-acciones {
+  .banner-linea {
+    display: flex;
+    flex-basis: 100%;
+    align-items: flex-start;
+    gap: 10px;
 
-  .status-synced {
-    background: rgba(34, 197, 94, 0.12);
-    color: var(--app-success);
-  }
-
-  .status-error {
-    background: var(--app-error-surface);
-    color: var(--app-error);
+    > ion-icon,
+    > ion-spinner {
+      flex: none;
+      font-size: 22px;
+      color: var(--tinte);
+    }
   }
 
-  /* ---------- PRODUCT ROW + STEPPER (conteo) ---------- */
-  /* Columna, no fila: SKU + código de lectura / botones / descripción, cada uno en su fila. */
-  .item-row {
-    @apply flex flex-col gap-2 rounded-2xl p-3.5;
-    background: var(--app-surface);
-    border: 1px solid var(--app-border);
+  .banner-acciones {
+    display: flex;
+    flex-basis: 100%;
+    justify-content: flex-end;
+    gap: 4px;
+    margin-bottom: -6px;
   }
+}
 
-  .item-sku {
-    @apply text-sm font-bold;
-    font-family: theme('fontFamily.mono');
-    color: var(--app-text);
-  }
+.status-banner ion-button {
+  --color: var(--app-primary-text);
+  min-height: 48px;
+  margin: 0;
+  font-weight: 700;
+  text-transform: none;
+}
 
-  .item-lectura-label {
-    @apply text-[11px] uppercase tracking-wide shrink-0;
-    color: var(--app-text-muted);
-  }
-
-  .item-lectura-valor {
-    @apply text-sm font-bold text-right;
-    font-family: theme('fontFamily.mono');
-    color: var(--app-text);
-    overflow-wrap: anywhere;
-  }
-
-  /*
-   * Sin `truncate`: la descripción se muestra completa aunque ocupe dos o tres
-   * líneas. Lo pidió Patricio el 7 de agosto — varios SKU comparten el mismo
-   * comienzo de nombre y cortarlo deja al operador sin con qué distinguirlos.
-   */
-  .item-desc {
-    @apply text-[12px];
-    color: var(--app-text-muted);
-    overflow-wrap: anywhere;
-  }
-
-  .step-btn {
-    --background: var(--app-surface-hover);
-    --background-hover: var(--app-surface-hover);
-    --border-radius: 10px;
-    --color: var(--app-text-muted);
-    --padding-start: 0;
-    --padding-end: 0;
-    --box-shadow: none;
-
-    @apply m-0;
-    width: 34px;
-    height: 34px;
-  }
-
-  .step-btn-danger {
-    --background: transparent;
-    --color: var(--app-error);
-  }
-
-  .qty-chip {
-    @apply flex items-center justify-center rounded-[10px] text-sm font-bold;
-    font-family: theme('fontFamily.mono');
-    min-width: 40px;
-    height: 34px;
-    padding: 0 0.5rem;
-    background: color-mix(in srgb, var(--app-accent) 10%, transparent);
-    color: var(--app-accent);
-  }
-
-  /* ---------- TOTAL DESTACADO ---------- */
-  .total-row {
-    @apply flex justify-between items-center;
-  }
-
-  .total-label {
-    @apply text-[13px];
-    color: var(--app-text-muted);
-  }
-
-  .total-value {
-    @apply text-lg font-bold;
-    font-family: theme('fontFamily.mono');
-    color: var(--app-primary);
-  }
-
+.hint-text {
+  font-size: 12px;
+  color: var(--app-text-muted);
+  margin-top: 8px;
 }
 
 /* ===================================================================
-   SEARCH BAR WITH GRADIENT
-   Wrapper con degradado de marca que actúa como borde.
+   BOTONES
    =================================================================== */
-.search-bar-gradient {
-  background: var(--app-cta-gradient);
-  border-radius: 16px;
-  padding: 2px;
-  box-shadow: 0 4px 16px -4px rgba(230, 18, 106, 0.35);
+/* Sin margen propio, pero sin peso: así `mt-*` en la plantilla sí separa el botón. */
+:where(.btn-primary, .btn-outline, .btn-ghost, .btn-suave, .btn-peligro, .btn-peligro-suave) {
+  margin: 0;
 }
 
-.search-bar-input {
+.btn-primary,
+.btn-outline,
+.btn-ghost,
+.btn-suave,
+.btn-peligro,
+.btn-peligro-suave {
+  --border-radius: var(--radio-control);
+  --padding-start: 16px;
+  --padding-end: 16px;
+  --box-shadow: none;
+  width: 100%;
+  min-height: 52px;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: normal;
+  text-transform: none;
+  transition: transform var(--motion-fast) var(--ease-out);
+
+  &:not([disabled]):active {
+    transform: scale(var(--motion-press-scale));
+  }
+}
+
+.btn-primary {
+  --background: var(--app-primary);
+  --background-hover: var(--app-primary-hover);
+  --background-activated: var(--app-primary-active);
+  --color: #ffffff;
+  --box-shadow: var(--app-sombra-accion);
+}
+
+.btn-outline {
+  --background: var(--app-surface);
+  --background-hover: var(--app-surface-2);
+  --background-activated: var(--app-surface-2);
+  --color: var(--app-text);
+  --border-color: var(--app-border-strong);
+  --border-style: solid;
+  --border-width: 1px;
+}
+
+.btn-suave {
+  --background: var(--app-primary-soft);
+  --background-hover: var(--app-primary-soft);
+  --background-activated: var(--app-primary-soft);
+  --color: var(--app-primary-text);
+}
+
+.btn-peligro {
+  --background: var(--app-boton-error);
+  --background-hover: var(--app-boton-error);
+  --background-activated: var(--app-boton-error);
+  --color: #ffffff;
+}
+
+.btn-peligro-suave {
+  --background: var(--app-error-surface);
+  --background-hover: var(--app-error-surface);
+  --background-activated: var(--app-error-surface);
+  --color: var(--app-error-text);
+  --border-color: var(--app-error-border);
+  --border-style: solid;
+  --border-width: 1px;
+}
+
+.btn-ghost {
+  --background: transparent;
+  --background-hover: transparent;
+  --background-activated: var(--app-primary-soft);
+  --color: var(--app-primary-text);
+  min-height: 48px;
+}
+
+/* Deshabilitado: apagado y punteado, no un botón de marca desteñido. */
+.btn-primary,
+.btn-outline,
+.btn-suave,
+.btn-peligro,
+.btn-peligro-suave {
+  &.button-disabled,
+  &[disabled] {
+    --background: transparent;
+    --color: var(--app-text-muted);
+    --box-shadow: none;
+    --border-color: var(--app-border-strong);
+    --border-style: dashed;
+    --border-width: 1px;
+    --opacity: 1;
+    opacity: 1;
+  }
+}
+
+.btn-grande {
+  min-height: 56px;
+  font-size: 16px;
+}
+
+/* Botón de la barra superior y de las filas: 48 px de zona táctil. */
+.icono-btn {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radio-control);
+  background: transparent;
+  color: var(--app-text);
+  font-size: 24px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ===================================================================
+   CAMPOS
+   =================================================================== */
+/*
+ * Con el elemento delante: Ionic inyecta sus estilos después y con la misma
+ * especificidad ganaba el suyo (fondo transparente, sin borde).
+ */
+.input-base,
+ion-input.input-base,
+ion-textarea.input-base {
   color: var(--app-text) !important;
   --background: var(--app-surface);
-  --border-radius: 14px;
-  --border-width: 0;
-  --highlight-color-focused: transparent;
-  --highlight-color-valid: transparent;
+  --border-radius: var(--radio-control);
+  /* El borde va en el propio elemento: sin `fill`, Ionic solo dibuja el subrayado. */
+  --border-width: 0px;
+  border: 1px solid var(--app-border-strong);
+  --highlight-color-focused: var(--app-border-focus);
   --placeholder-color: var(--app-placeholder);
+  --placeholder-opacity: 1;
   --color: var(--app-text);
-  --padding-start: 1rem;
-  --padding-end: 1rem;
-  --padding-top: 14px;
-  --padding-bottom: 14px;
+  --padding-start: 14px;
+  --padding-end: 14px;
+  --padding-top: 12px;
+  --padding-bottom: 12px;
+  width: 100%;
+  min-height: 56px;
+  font-size: 17px;
+  border-radius: var(--radio-control);
 
-  @apply w-full text-[15px];
-  min-height: 52px;
+  ion-icon[slot='start'],
+  ion-icon[slot='end'] {
+    color: var(--app-text-muted);
+    font-size: 22px;
+  }
 
   ion-icon[slot='start'] {
-    color: var(--app-primary);
-    margin-inline-end: 0.75rem;
-    font-size: 1.15rem;
+    margin-inline-end: 10px;
   }
 
   &:focus-within {
-    box-shadow: none;
+    border-color: var(--app-border-focus);
+    box-shadow: 0 0 0 4px var(--app-focus-ring);
+  }
+}
+
+/* Sin el subrayado Material: no sigue el radio y el estado ya se dice en texto. */
+ion-input.input-base,
+ion-textarea.input-base {
+  --highlight-height: 0;
+  --highlight-color-valid: var(--app-border-strong);
+  --highlight-color-invalid: var(--app-border-strong);
+}
+
+ion-textarea.input-base {
+  min-height: 84px;
+  font-size: 15px;
+}
+
+.error-campo {
+  margin-top: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--app-error-text);
+}
+
+.ayuda {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--app-text-muted);
+}
+
+/* ===================================================================
+   SEGMENTOS (modo de captura, vista de la referencia)
+   =================================================================== */
+ion-segment {
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--radio-tarjeta);
+  border: 1px solid var(--app-tarjeta-borde);
+  background: var(--app-surface);
+  box-shadow: var(--app-sombra-tarjeta);
+}
+
+/*
+ * Con el teclado abierto el pie le quita sitio al resultado de la lectura y al botón del TAG: cede, salvo cuando
+ * trae el par de botones del paso en curso (guardar la cantidad, reintentar).
+ */
+@media (max-height: 480px) {
+  ion-footer.pie.cede-teclado:not(:has(.botones)) {
+    display: none;
+  }
+}
+
+/* El ✓ del modo elegido va en la misma línea que el texto (Ionic apila el icono arriba) y sin moverlo de altura. */
+ion-segment ion-segment-button ion-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 24px;
+}
+
+/* El ✓ con su separación; flex lo centra contra el texto. */
+ion-segment ion-segment-button ion-label ion-icon {
+  display: inline-block;
+  flex: none;
+  margin: 0 4px 0 0;
+  font-size: 16px;
+}
+
+ion-segment ion-segment-button {
+  --background: transparent;
+  --background-checked: transparent;
+  --color: var(--app-text);
+  --color-checked: #ffffff;
+  --indicator-color: var(--app-primary);
+  --indicator-height: 48px;
+  --indicator-transition: transform var(--motion-base) var(--ease-out);
+  --border-radius: 17px;
+  --margin-top: 0;
+  --margin-bottom: 0;
+  min-height: 48px;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: normal;
+  text-transform: none;
+
+  &::part(indicator) {
+    padding: 0;
+  }
+
+  &::part(indicator-background) {
+    border-radius: 17px;
+  }
+}
+
+.zona-nombre {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 24px;
+}
+
+/* ===================================================================
+   LECTURA DEL ESCÁNER
+   =================================================================== */
+.lectura {
+  --tinte: var(--app-success);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border: 2px solid var(--tinte);
+  border-radius: var(--radio-tarjeta);
+  background:
+    linear-gradient(color-mix(in srgb, var(--tinte) 16%, transparent), color-mix(in srgb, var(--tinte) 16%, transparent)),
+    var(--app-surface);
+
+  .marca {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 56px;
+    height: 56px;
+    border-radius: 999px;
+    background: var(--tinte);
+    color: var(--app-sobre-tinte);
+    font-size: 36px;
+  }
+
+  .que {
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: color-mix(in srgb, var(--tinte) 78%, var(--app-text));
+  }
+
+  .sku {
+    font-family: 'Sora', var(--ion-font-family);
+    font-size: 24px;
+    font-weight: 800;
+    line-height: 30px;
+    overflow-wrap: anywhere;
+  }
+
+  .desc {
+    font-size: 13px;
+    color: var(--app-text-secondary);
+    overflow-wrap: anywhere;
+  }
+
+  &.mal {
+    --tinte: var(--app-error);
+    border-radius: var(--radio-control);
+
+    .marca {
+      border-radius: var(--radio-control);
+    }
+  }
+}
+
+ion-input.input-base.cantidad-grande {
+  min-height: 64px;
+  font-family: 'Sora', var(--ion-font-family);
+  font-size: 32px;
+  font-weight: 800;
+  text-align: center;
+}
+
+/* Marco del destello: instantáneo, sin transición. */
+ion-content.destello-ok::before,
+ion-content.destello-mal::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  border: 6px solid color-mix(in srgb, var(--app-success) 70%, transparent);
+}
+
+ion-content.destello-mal::before {
+  border-color: color-mix(in srgb, var(--app-error) 75%, transparent);
+}
+
+/*
+ * Con el teclado numérico abierto no sobra alto: quedan la lectura (compacta),
+ * la cantidad y los botones. El resto vuelve al cerrarlo. Se hace por altura,
+ * después de que el campo ya tiene el foco, para no cerrar el teclado.
+ */
+@media (max-height: 480px) {
+  .page-inner.capturando {
+    gap: 6px;
+    padding-top: 8px;
+    padding-bottom: 6px;
+
+    .previo {
+      display: none;
+    }
+
+    .field-label {
+      margin-bottom: 2px;
+    }
+
+    .status-banner {
+      padding: 6px 10px;
+      font-size: 12px;
+    }
+  }
+
+  .lectura.compacta {
+    padding: 4px 10px;
+
+    .marca {
+      width: 40px;
+      height: 40px;
+      font-size: 26px;
+    }
+
+    .que {
+      font-size: 11px;
+      line-height: 14px;
+    }
+
+    .sku {
+      font-size: 18px;
+      line-height: 22px;
+    }
+
+    .desc {
+      font-size: 12px;
+      line-height: 15px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+
+  ion-footer.pie {
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+}
+
+/* Resumen de conteos: un TAG por fila. */
+.card.tag-fila {
+  padding-block: 4px;
+}
+
+.card.tag-fila.card-selected {
+  padding: 3px 15px !important;
+}
+
+.tag-cabeza {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 56px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--app-text);
+  text-align: start;
+  cursor: pointer;
+
+  .crece {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .flecha {
+    flex: none;
+    font-size: 20px;
+    color: var(--app-text-muted);
+  }
+}
+
+.tag-detalle {
+  padding: 12px 0;
+  border-top: 1px solid var(--app-border);
+}
+
+.card.detalle-sku {
+  padding-block: 4px;
+}
+
+.detalle-fila {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+
+  & + .detalle-fila {
+    border-top: 1px solid var(--app-border);
+  }
+}
+
+.detalle-lado {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+
+  b {
+    font-family: 'Sora', var(--ion-font-family);
+    font-size: 22px;
+    line-height: 26px;
   }
 }
 
 /* ===================================================================
-   MODAL DEL BUSCADOR SKU
-   Tarjeta centrada sobre un velo morado de marca. Va fuera de @layer
-   components porque ajusta variables y partes internas de ion-modal.
+   PANTALLAS DE MARCA (ingreso y carga): siempre oscuras
    =================================================================== */
-ion-modal.buscador-modal {
-  --width: 92%;
-  --max-width: 460px;
-  --height: auto;
-  --max-height: 80vh;
-  --border-radius: 20px;
-  --background: transparent;
-  --box-shadow: 0 24px 60px -20px rgba(27, 31, 36, 0.55);
-  /*
-   * La opacidad del velo se fija por variable: Ionic aplica la suya (0.32) al
-   * ion-backdrop y pisaría un `opacity` puesto sobre ::part(backdrop).
-   */
-  --backdrop-opacity: 0.6;
+ion-content.pantalla-marca {
+  --background:
+    radial-gradient(80% 45% at 90% 8%, rgba(230, 18, 106, 0.38), transparent 70%),
+    radial-gradient(95% 55% at 0% 92%, rgba(90, 60, 200, 0.5), transparent 70%),
+    radial-gradient(60% 30% at 15% 20%, rgba(139, 108, 230, 0.25), transparent 70%),
+    #170d2b;
+  --color: #fff;
+}
 
-  align-items: center;
+.acceso,
+.carga {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 100%;
+  max-width: 420px;
+  margin: 0 auto;
+  /* Sin barra superior: el margen de la barra de estado se reserva aquí. */
+  padding: calc(var(--ion-safe-area-top, 0px) + 16px) 24px calc(var(--ion-safe-area-bottom, 0px) + 12px);
+}
+
+.carga {
   justify-content: center;
+  gap: 24px;
+}
 
-  /*
-   * Velo morado en vez del negro por defecto: es el color de marca (--app-accent)
-   * y deja entrever la pantalla de conteo, que sigue siendo el contexto.
-   */
-  &::part(backdrop) {
-    background: #3f2087;
+.marca-hero {
+  text-align: center;
+
+  h1 {
+    margin: 4px 0;
+    font-family: 'Sora', var(--ion-font-family);
+    font-size: 34px;
+    line-height: 40px;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+
+    &.chico {
+      font-size: 26px;
+      line-height: 32px;
+    }
+
+    em {
+      font-style: normal;
+      color: var(--app-border-focus);
+    }
   }
 }
 
-.buscador-tarjeta {
-  @apply rounded-[20px] p-4 overflow-y-auto;
-  max-height: 80vh;
-  background: var(--app-surface);
-  border: 1px solid var(--app-border);
+.acceso .marca-hero {
+  margin: auto 0 20px;
 }
 
-.buscador-titulo {
-  @apply text-[15px] font-bold;
+.marca-rotulo {
+  padding-left: 0.42em;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.42em;
+  text-transform: uppercase;
+  color: #ff5ca3;
+}
+
+.marca-bajada {
+  color: var(--app-text-secondary);
+}
+
+.acceso .field-label {
+  color: #fff;
+  font-size: 14px;
+}
+
+.carga-progreso {
+  text-align: center;
+
+  > p:first-child {
+    margin-bottom: 12px;
+    font-weight: 700;
+    text-align: start;
+  }
+
+  .porcentaje {
+    margin-top: 12px;
+    font-family: 'Sora', var(--ion-font-family);
+    font-size: 32px;
+    font-weight: 800;
+  }
+}
+
+/* Con el teclado abierto quedan los dos campos y el botón. */
+@media (max-height: 480px) {
+  .acceso {
+    gap: 8px;
+    padding-top: calc(var(--ion-safe-area-top, 0px) + 8px);
+
+    .marca-hero {
+      margin: 0;
+
+      h1,
+      .marca-bajada {
+        display: none;
+      }
+    }
+
+    .ayuda,
+    .version-app {
+      display: none;
+    }
+  }
+}
+
+/* ===================================================================
+   ZONIFICACIÓN
+   =================================================================== */
+/* Acción propia de una pantalla dentro de la barra superior. */
+ion-button.barra-accion {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  min-height: 48px;
+  margin: 0;
+  --color: var(--app-text);
+  --padding-start: 0;
+  --padding-end: 0;
+  font-size: 18px;
+}
+
+.card.fila-rango {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 72px;
+  padding-block: 12px;
+}
+
+.par-tags {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+ion-input.input-base.con-error {
+  border-color: var(--app-error);
+}
+
+/* Sugerencias de TAG en Nuevo TAG. */
+ion-button.tag-chip {
+  --border-radius: var(--radio-item);
+  --border-color: var(--app-primary);
+  --color: var(--app-primary-text);
+  min-height: 48px;
+  font-size: 14px;
+  text-transform: none;
+}
+
+/* Tarjetas de evento: la elegida lleva marca además del borde. */
+.marca-evento {
+  flex: none;
+  font-size: 26px;
+  color: var(--app-text-muted);
+
+  &.elegido {
+    color: var(--app-primary);
+    animation: aparecer var(--motion-fast) var(--ease-out) backwards;
+  }
+}
+
+.vencido {
+  color: var(--app-error-text);
+  font-weight: 700;
+}
+
+/* ===================================================================
+   ESCÁNER: campo y botón en la misma línea
+   =================================================================== */
+.scan-container {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.scan-form {
+  display: flex;
+  gap: 8px;
+}
+
+ion-input.input-base.campo-escaner {
+  flex: 1;
+  min-width: 0;
+  font-size: 16px;
+  --border-radius: var(--radio-tarjeta);
+  border-radius: var(--radio-tarjeta);
+}
+
+.btn-primary.boton-escaner {
+  --border-radius: var(--radio-tarjeta);
+  --padding-start: 14px;
+  --padding-end: 14px;
+  flex: none;
+  width: auto;
+  min-height: 56px;
+  font-size: 14px;
+}
+
+/* ===================================================================
+   VACÍOS Y CARGA
+   =================================================================== */
+.vacio-estado {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  padding: 24px 12px;
+
+  .redondo {
+    width: 72px;
+    height: 72px;
+    display: grid;
+    place-items: center;
+    border-radius: 999px;
+    background: var(--app-surface);
+    border: 1px solid var(--app-border);
+    box-shadow: var(--app-sombra-tarjeta);
+    color: var(--app-title);
+    font-size: 32px;
+  }
+
+  b {
+    font-family: 'Sora', var(--ion-font-family);
+    font-size: 18px;
+    line-height: 24px;
+  }
+
+  p {
+    color: var(--app-text-muted);
+  }
+}
+
+.esqueleto {
+  height: 14px;
+  border-radius: var(--radio-chip);
+  background: var(--app-border);
+}
+
+.cargando-linea {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--app-text-muted);
+
+  ion-spinner {
+    width: 20px;
+    height: 20px;
+  }
+}
+
+ion-progress-bar {
+  --background: var(--app-border);
+  --progress-background: var(--app-primary);
+  height: 3px;
+}
+
+ion-skeleton-text {
+  --border-radius: var(--radio-chip);
+}
+
+/* Capa que tapa la pantalla mientras algo no se puede interrumpir. */
+.tapa {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.62);
+  font-size: 18px;
+  font-weight: 700;
+  animation: aparecer var(--motion-base) var(--ease-out) backwards;
+
+  .tapa-tarjeta {
+    @include tarjeta-espera;
+    display: flex;
+    background: var(--app-hoja-gradient);
+  }
+
+  ion-spinner {
+    width: 48px;
+    height: 48px;
+  }
+}
+
+/* ===================================================================
+   FILAS DE PRODUCTO
+   =================================================================== */
+.item-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  background: var(--app-tarjeta-fondo);
+  border: 1px solid var(--app-tarjeta-borde);
+  border-radius: var(--radio-tarjeta);
+  box-shadow: var(--app-sombra-tarjeta);
+}
+
+.item-sku {
   font-family: 'Sora', var(--ion-font-family);
-  letter-spacing: -0.01em;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--app-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.item-lectura-label,
+.item-lectura-valor {
+  font-size: 12px;
+  color: var(--app-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.item-lectura-valor {
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+/* La descripción se muestra completa: varios SKU comparten el comienzo. */
+.item-desc {
+  font-size: 13px;
+  color: var(--app-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.pasos {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.step-btn {
+  --background: var(--app-surface);
+  --background-hover: var(--app-surface);
+  --background-activated: var(--app-surface-2);
+  --border-radius: var(--radio-control);
+  --border-color: var(--app-border-strong);
+  --border-style: solid;
+  --border-width: 1px;
+  --color: var(--app-text);
+  --padding-start: 0;
+  --padding-end: 0;
+  --box-shadow: none;
+  width: 52px;
+  height: 48px;
+  margin: 0;
+  font-size: 18px;
+}
+
+.step-btn-mas {
+  --color: var(--app-primary-text);
+}
+
+.step-btn-danger {
+  --background: var(--app-error-surface);
+  --background-hover: var(--app-error-surface);
+  --border-color: var(--app-error-border);
+  --color: var(--app-error-text);
+  margin-inline-start: auto;
+}
+
+.qty-chip {
+  display: grid;
+  place-items: center;
+  flex: none;
+  min-width: 72px;
+  height: 48px;
+  padding: 0 10px;
+  border-radius: var(--radio-control);
+  background: var(--app-surface-2);
+  font-family: 'Sora', var(--ion-font-family);
+  font-size: 22px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.version-app {
+  font-size: 11px;
+  color: var(--app-text-muted);
+  text-align: center;
+  margin: 12px 0 0;
+  letter-spacing: 0.04em;
+}
+
+/* ===================================================================
+   HOJAS: alertas, listas de acciones y modales como hojas inferiores
+   =================================================================== */
+ion-alert[class] {
+  --width: 100%;
+  --max-width: 480px;
+  --min-width: 0;
+  --max-height: 92%;
+  --backdrop-opacity: 0.5;
+  --background: var(--app-hoja-gradient);
+  align-items: flex-end;
+}
+
+ion-alert .alert-wrapper.alert-wrapper {
+  width: 100%;
+  border-radius: var(--radio-hoja) var(--radio-hoja) 0 0;
+  border: 1px solid var(--app-border);
+  border-bottom: 0;
+  box-shadow: var(--app-sombra-hoja);
+  padding-bottom: var(--ion-safe-area-bottom, 0px);
+}
+
+ion-alert .alert-wrapper.alert-wrapper::before {
+  content: '';
+  flex: none;
+  align-self: center;
+  width: 40px;
+  height: 4px;
+  margin-top: 10px;
+  border-radius: 99px;
+  background: var(--app-border-strong);
+}
+
+ion-alert .alert-head.alert-head {
+  padding: 12px 20px 8px;
+  text-align: start;
+}
+
+ion-alert .alert-title.alert-title {
+  font-family: 'Sora', var(--ion-font-family);
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 27px;
+  letter-spacing: -0.02em;
   color: var(--app-text);
 }
 
-.buscador-cerrar {
-  @apply flex items-center justify-center rounded-full shrink-0;
-  width: 32px;
-  height: 32px;
-  background: var(--app-surface-hover);
+ion-alert .alert-sub-title.alert-sub-title {
+  font-size: 14px;
   color: var(--app-text-muted);
+}
 
-  ion-icon {
-    font-size: 1.1rem;
+ion-alert .alert-message.alert-message {
+  padding: 0 20px 12px;
+  max-height: 40vh;
+  min-height: 0;
+  font-size: 15px;
+  line-height: 21px;
+  text-align: start;
+  color: var(--app-text-secondary);
+}
+
+ion-alert .alert-input-group.alert-input-group {
+  padding: 0 20px 12px;
+}
+
+ion-alert .alert-input.alert-input {
+  min-height: 56px;
+  margin: 0;
+  padding: 0 14px;
+  border: 1px solid var(--app-border-strong);
+  border-radius: var(--radio-control);
+  background: var(--app-surface);
+  color: var(--app-text);
+  font-size: 17px;
+}
+
+ion-alert .alert-button-group.alert-button-group {
+  flex-direction: row;
+  flex-wrap: nowrap;
+  gap: 8px;
+  padding: 4px 20px 16px;
+}
+
+ion-alert .alert-button.alert-button {
+  flex: 1;
+  min-width: 0;
+  min-height: 52px;
+  margin: 0;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: var(--radio-control);
+  background: var(--app-primary);
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: normal;
+  text-transform: none;
+  text-align: center;
+  transition: transform var(--motion-fast) var(--ease-out);
+}
+
+ion-alert .alert-button.alert-button:active {
+  transform: scale(var(--motion-press-scale));
+}
+
+ion-alert .alert-button .alert-button-inner {
+  justify-content: center;
+}
+
+ion-alert .alert-button.alert-button.alert-button-role-cancel {
+  background: var(--app-surface);
+  border-color: var(--app-border-strong);
+  color: var(--app-text);
+}
+
+/* Una sola salida con rol "cancel" (Entendido) es la acción principal. */
+ion-alert .alert-button.alert-button.alert-button-role-cancel:only-child {
+  background: var(--app-primary);
+  border-color: var(--app-primary);
+  color: #ffffff;
+}
+
+ion-alert.hoja-peligro .alert-button.alert-button:not(.alert-button-role-cancel) {
+  background: var(--app-boton-error);
+}
+
+/* Los mensajes con rutas o varias líneas viajan con \n: Ionic no admite HTML. */
+ion-alert.alerta-respaldo .alert-message.alert-message,
+ion-alert.aviso-sincronizacion .alert-message.alert-message {
+  white-space: pre-line;
+  word-break: break-word;
+}
+
+ion-action-sheet[class] {
+  --backdrop-opacity: 0.5;
+  --background: var(--app-hoja-gradient);
+  --button-background: var(--app-surface);
+  --button-background-selected: var(--app-surface-2);
+  --button-color: var(--app-text);
+  --color: var(--app-text-muted);
+}
+
+ion-action-sheet .action-sheet-container.action-sheet-container {
+  padding: 0;
+}
+
+ion-action-sheet .action-sheet-wrapper.action-sheet-wrapper {
+  overflow: hidden;
+  border-radius: var(--radio-hoja) var(--radio-hoja) 0 0;
+  border: 1px solid var(--app-border);
+  border-bottom: 0;
+  background: var(--app-hoja-gradient);
+  box-shadow: var(--app-sombra-hoja);
+}
+
+ion-action-sheet .action-sheet-group.action-sheet-group {
+  margin: 0;
+  padding: 0 20px;
+  border-radius: 0;
+  background: transparent;
+}
+
+ion-action-sheet .action-sheet-group.action-sheet-group:first-child {
+  padding-top: 14px;
+}
+
+ion-action-sheet .action-sheet-group.action-sheet-group:last-child {
+  padding-bottom: calc(16px + var(--ion-safe-area-bottom, 0px));
+}
+
+ion-action-sheet .action-sheet-title.action-sheet-title {
+  padding: 4px 0 8px;
+  font-family: 'Sora', var(--ion-font-family);
+  font-size: 19px;
+  font-weight: 800;
+  text-align: start;
+  color: var(--app-text);
+}
+
+ion-action-sheet .action-sheet-sub-title {
+  font-family: 'Inter', var(--ion-font-family);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--app-text-muted);
+}
+
+ion-action-sheet .action-sheet-button.action-sheet-button {
+  min-height: 52px;
+  margin-top: 8px;
+  padding: 0 14px;
+  border-radius: var(--radio-control);
+  border: 1px solid var(--app-border);
+  background: var(--app-surface);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+ion-action-sheet .action-sheet-button.action-sheet-button.action-sheet-destructive {
+  color: var(--app-error-text);
+}
+
+ion-loading[class] {
+  --background: var(--app-hoja-gradient);
+  --spinner-color: var(--app-primary);
+  --backdrop-opacity: 0.62;
+}
+
+/* La carga va en su propia tarjeta: sin fondo, el texto se escribía encima de lo que había detrás. */
+ion-loading .loading-wrapper.loading-wrapper {
+  @include tarjeta-espera;
+  text-align: center;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+ion-loading .loading-wrapper.loading-wrapper ion-spinner {
+  width: 48px;
+  height: 48px;
+}
+
+ion-loading .loading-content.loading-content {
+  margin: 0;
+}
+
+ion-toast {
+  --background: var(--app-surface);
+  --color: var(--app-text);
+  --border-radius: var(--radio-tarjeta);
+  --border-color: var(--app-tarjeta-borde);
+  --border-style: solid;
+  --border-width: 1px;
+  --box-shadow: 0 12px 28px -12px rgba(0, 0, 0, 0.45);
+
+  &::part(message) {
+    font-weight: 600;
+  }
+
+  &.ion-color-success,
+  &.ion-color-warning,
+  &.ion-color-danger {
+    --background: var(--app-surface);
+    --color: var(--app-text);
+    --border-width: 2px;
+  }
+
+  &.ion-color-success {
+    --border-color: var(--app-success);
+  }
+
+  &.ion-color-warning {
+    --border-color: var(--app-warning);
+  }
+
+  &.ion-color-danger {
+    --border-color: var(--app-error);
   }
 }
 
-/*
- * Altura mínima reservada: la lista cambia de tamaño con cada tecla y sin esto
- * la tarjeta salta mientras se escribe.
- */
+/* Hoja inferior propia: menú, calculadora y reporte de error. */
+ion-modal.hoja-modal {
+  --width: 100%;
+  --max-width: 480px;
+  --height: auto;
+  --max-height: 92%;
+  --background: var(--app-hoja-gradient);
+  --border-radius: var(--radio-hoja) var(--radio-hoja) 0 0;
+  --border-width: 1px 1px 0 1px;
+  --border-style: solid;
+  --border-color: var(--app-border);
+  --box-shadow: var(--app-sombra-hoja);
+  --backdrop-opacity: 0.5;
+  align-items: flex-end;
+}
+
+/* El buscador baja desde arriba: con el teclado abierto se ven los resultados. */
+ion-modal.panel-arriba {
+  --width: calc(100% - 24px);
+  --max-width: 456px;
+  --height: auto;
+  --max-height: calc(100% - 72px);
+  --background: var(--app-hoja-gradient);
+  --border-radius: var(--radio-tarjeta);
+  --border-width: 1px;
+  --border-style: solid;
+  --border-color: var(--app-border);
+  --box-shadow: 0 24px 48px -20px rgba(0, 0, 0, 0.55);
+  --backdrop-opacity: 0.5;
+  align-items: flex-start;
+  padding-top: calc(var(--ion-safe-area-top, 0px) + 56px);
+}
+
+.hoja {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: 88vh;
+  overflow-y: auto;
+  padding: 10px 20px calc(16px + var(--ion-safe-area-bottom, 0px));
+
+  > * {
+    flex: none;
+  }
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: calc(100vh - 96px);
+  overflow-y: auto;
+  padding: 12px 14px 14px;
+}
+
+.asa {
+  width: 40px;
+  height: 4px;
+  align-self: center;
+  border-radius: 99px;
+  background: var(--app-border-strong);
+}
+
+.hoja-titulo {
+  margin: 0;
+  font-family: 'Sora', var(--ion-font-family);
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 27px;
+  letter-spacing: -0.02em;
+}
+
+/* Menú: rejilla de dos columnas. */
+.menu-rejilla {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.opcion {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 14px;
+  border: 1px solid var(--app-border);
+  border-radius: var(--radio-control);
+  background: var(--app-surface);
+  color: var(--app-text);
+  font-size: 15px;
+  font-weight: 700;
+  text-align: start;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+
+  ion-icon,
+  ion-spinner {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    font-size: 22px;
+    color: var(--app-title);
+  }
+
+  &:disabled {
+    opacity: 0.55;
+  }
+}
+
+.menu-rejilla .opcion {
+  position: relative;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 6px;
+  min-height: 68px;
+  padding: 8px 12px;
+  font-size: 13px;
+  line-height: 16px;
+
+  .badge {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+  }
+}
+
+.opcion-salir,
+.opcion-salir ion-icon {
+  color: var(--app-error-text);
+}
+
+.opcion-salir {
+  justify-content: center;
+}
+
+/* Con el teclado abierto no sobra alto: menos aire y sin asa. */
+@media (max-height: 480px) {
+  ion-alert .alert-wrapper.alert-wrapper::before,
+  .asa {
+    display: none;
+  }
+
+  ion-alert .alert-head.alert-head {
+    padding-top: 12px;
+  }
+
+  .hoja {
+    gap: 8px;
+    padding-bottom: 12px;
+  }
+}
+
+/* ===================================================================
+   BUSCADOR SKU
+   =================================================================== */
+.buscador-titulo {
+  margin: 0;
+  font-family: 'Sora', var(--ion-font-family);
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
 .buscador-resultados {
-  @apply mt-3;
   min-height: 92px;
 }
 
 .buscador-aviso {
-  @apply text-[13px] text-center py-6;
+  padding: 24px 0;
+  font-size: 13px;
+  text-align: center;
   color: var(--app-text-muted);
 }
 
 .buscador-fila {
-  @apply rounded-2xl px-3 py-2.5 mb-2 border;
-  background: var(--app-surface-hover);
-  border-color: var(--app-border);
+  margin-bottom: 8px;
+  padding: 10px 14px;
+  border: 1px solid var(--app-border);
+  border-radius: var(--radio-control);
+  background: var(--app-surface);
 
   &:last-child {
     margin-bottom: 0;
@@ -1104,25 +1778,26 @@ ion-modal.buscador-modal {
 }
 
 /* ===================================================================
-   CALCULADORA — misma tarjeta que el buscador (.buscador-tarjeta), acá
-   solo la pantalla y el teclado.
+   CALCULADORA
    =================================================================== */
 .calc-pantalla {
-  @apply rounded-2xl px-4 mb-3 flex items-end justify-end;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
   min-height: 64px;
-  background: var(--app-surface-hover);
+  margin-bottom: 8px;
+  padding: 0 16px;
+  border-radius: var(--radio-control);
+  background: var(--app-surface);
   border: 1px solid var(--app-border);
 
-  /*
-   * text-2xl y no text-3xl: acá adentro va la cuenta completa ("12 + 12"),
-   * no solo el número final, y a 3xl una segunda operando de varios dígitos
-   * se sale de la tarjeta.
-   */
   .num {
-    @apply text-2xl font-bold;
-    color: var(--app-text);
-    overflow-wrap: anywhere;
+    font-family: 'Sora', var(--ion-font-family);
+    font-size: 28px;
+    font-weight: 700;
     text-align: right;
+    overflow-wrap: anywhere;
+    color: var(--app-text);
   }
 }
 
@@ -1131,81 +1806,55 @@ ion-modal.buscador-modal {
 }
 
 .calc-grid {
-  @apply grid grid-cols-4 gap-2;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
 }
 
 .calc-btn {
-  @apply rounded-2xl text-xl font-semibold flex items-center justify-center transition-transform duration-150;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   height: 56px;
-  background: var(--app-surface-hover);
+  border: 1px solid var(--app-border-strong);
+  border-radius: var(--radio-control);
+  background: var(--app-surface);
   color: var(--app-text);
-  border: none;
+  font-size: 20px;
+  font-weight: 700;
+  transition: transform var(--motion-fast) var(--ease-out);
 
-  /*
-   * Con pistola o dedo, el toque tiene que confirmarse antes de soltar: el
-   * color cambia de inmediato al presionar, no recién cuando el estado de
-   * la cuenta se actualiza detrás.
-   */
+  /* El toque se confirma antes de soltar: cambia al presionar. */
   &:active {
     transform: scale(0.94);
-    background: var(--app-border);
+    background: var(--app-surface-2);
   }
 }
 
 .calc-btn-op {
-  color: var(--app-accent);
-  background: color-mix(in srgb, var(--app-accent) 10%, transparent);
-
-  &:active {
-    background: var(--app-accent);
-    color: #ffffff;
-  }
+  color: var(--app-title);
+  background: var(--app-primary-soft);
 }
 
-/* El operador recién elegido se marca, como en cualquier calculadora física. */
 .calc-btn-op-activa {
-  background: var(--app-accent);
+  background: var(--app-primary);
   color: #ffffff;
 }
 
 .calc-btn-clear {
-  color: var(--app-error);
-
-  &:active {
-    background: color-mix(in srgb, var(--app-error) 18%, transparent);
-  }
+  color: var(--app-error-text);
 }
 
 .calc-btn-igual {
-  @apply col-span-4;
-  background: var(--app-accent);
+  grid-column: 1 / -1;
+  background: var(--app-primary);
+  border-color: var(--app-primary);
   color: #ffffff;
-  box-shadow: 0 8px 24px -8px rgba(63, 32, 135, 0.45);
+  box-shadow: var(--app-sombra-accion);
 
   &:active {
-    background: var(--app-accent);
-    filter: brightness(0.85);
+    background: var(--app-primary-active);
   }
-}
-
-/*
- * Alerta del respaldo: el mensaje incluye la ruta donde quedó el archivo, que
- * es larga y sin espacios. Ionic no permite HTML en las alertas (innerHTML está
- * deshabilitado por defecto y no vale la pena abrirlo para esto), así que el
- * salto de línea viaja como \n y se respeta acá.
- */
-.alerta-respaldo .alert-message {
-  white-space: pre-line;
-  word-break: break-word;
-}
-
-/*
- * Aviso de sincronización fallida. Mismo motivo que la alerta del respaldo: los
- * saltos de línea viajan como \n porque Ionic no permite HTML en el mensaje.
- */
-.aviso-sincronizacion .alert-message {
-  white-space: pre-line;
-  word-break: break-word;
 }
 
 /* ===================================================================
@@ -1355,34 +2004,6 @@ ion-modal.buscador-modal {
 }
 
 /* ── Search Toggle ── */
-.search-toggle {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0;
-  border: 2px solid var(--app-border);
-  border-radius: 10px;
-  overflow: hidden;
-}
-
-.search-toggle-button {
-  border: 0;
-  background: var(--app-surface);
-  color: var(--app-text-muted);
-  font-size: 0.8125rem;
-  font-weight: 800;
-  padding: 0.75rem;
-  cursor: pointer;
-  transition: background 0.15s, color 0.15s;
-
-  &:hover { background: var(--app-surface-hover); }
-}
-
-.search-toggle-button--active {
-  background: #e91e63;
-  color: #ffffff;
-
-  &:hover { background: #e91e63; }
-}
 
 /* ── Analyst Readonly Note (A0.9.2) ── */
 .modal-readonly-note {
@@ -1733,39 +2354,6 @@ ion-modal.buscador-modal {
 }
 
 /* ── Primary Search ── */
-.primary-search { position: relative; }
-
-.primary-search-input {
-  width: 100%;
-  padding: 0.625rem 2.5rem 0.625rem 1rem;
-  font-size: 0.9375rem;
-  font-weight: 700;
-  font-family: 'Sora', var(--ion-font-family);
-  border: 2px solid var(--app-primary);
-  border-radius: 10px;
-  background: var(--app-surface);
-  color: var(--app-text);
-  outline: none;
-
-  &:focus {
-    border-color: var(--app-primary);
-    box-shadow: 0 0 0 3px rgba(230, 18, 106, 0.15);
-  }
-}
-
-.primary-search-clear {
-  position: absolute;
-  right: 0.75rem;
-  top: 50%;
-  transform: translateY(-50%);
-  background: none;
-  border: 0;
-  color: var(--app-text-muted);
-  font-size: 1rem;
-  cursor: pointer;
-
-  &:hover { color: var(--app-text); }
-}
 
 /* ── Tag Summary Card ── */
 .tag-summary-card {
@@ -1809,16 +2397,6 @@ ion-modal.buscador-modal {
   padding-top: 0.125rem;
 }
 
-.product-count {
-  font-size: 0.6875rem;
-  font-weight: 700;
-  color: var(--app-warning);
-  background: rgba(180, 83, 9, 0.10);
-  border: 1px solid rgba(180, 83, 9, 0.25);
-  border-radius: 999px;
-  padding: 0.25rem 0.5rem;
-}
-
 .counter--products {
   font-size: 0.625rem;
   font-weight: 800;
@@ -1828,8 +2406,6 @@ ion-modal.buscador-modal {
   color: var(--app-warning);
   border: 1px solid rgba(180, 83, 9, 0.25);
 }
-
-.modal-counters { display: flex; gap: 0.5rem; flex-wrap: wrap; }
 
 .counter {
   font-size: 0.625rem;
@@ -1870,40 +2446,6 @@ ion-modal.buscador-modal {
 }
 
 /* ── Shared Table Styles ── */
-.modal-table-container {
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-  border: 1px solid var(--app-border);
-  border-radius: 10px;
-}
-
-.modal-table {
-  border-collapse: collapse;
-  width: 100%;
-  min-width: 640px;
-
-  th {
-    text-align: left;
-    padding: 0.625rem 0.75rem;
-    background: #e91e63;
-    color: #ffffff;
-    font-size: 0.625rem;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
-    white-space: nowrap;
-  }
-
-  td {
-    padding: 0.625rem 0.75rem;
-    border-bottom: 1px solid var(--app-border);
-    font-size: 0.75rem;
-    vertical-align: middle;
-    color: var(--app-text);
-  }
-
-  tbody tr:hover td { background: var(--app-surface-hover); }
-}
 
 /* Keep legacy class names working */
 .operational-table-container,
@@ -2428,8 +2970,6 @@ select.recount-filter-control { cursor: default; }
   .modal-footer { flex: 0 0 auto; padding: 0.5rem 1rem; }
 
   .rule-box { padding: 0.45rem 0.75rem; font-size: 0.6875rem; line-height: 1.3; }
-  .search-toggle-button { padding: 0.45rem; }
-  .primary-search-input { padding: 0.45rem 2rem 0.45rem 0.875rem; font-size: 0.875rem; }
   .tag-summary-card { padding: 0.45rem 0.75rem; }
   .modal-filter { padding: 0.45rem 0.625rem; }
   .operational-table th { padding: 0.45rem 0.625rem; }

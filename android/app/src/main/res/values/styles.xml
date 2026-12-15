@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
+    <color name="fondo_arranque">#BF24A0</color>
+
     <!-- Base application theme. -->
     <style name="AppTheme" parent="Theme.AppCompat.Light.DarkActionBar">
         <!-- Customize your theme here. -->
@@ -13,10 +15,15 @@
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="android:background">@null</item>
+        <!-- Mientras la vista web no pinta, se sigue viendo el color del arranque (sin parpadeo negro). -->
+        <item name="android:windowBackground">@color/fondo_arranque</item>
     </style>
 
 
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
-        <item name="android:background">@drawable/splash</item>
+        <!-- Color plano y sin ícono: la marca entra animada desde la web (index.html) sin salto. -->
+        <item name="android:background">@color/fondo_arranque</item>
+        <item name="windowSplashScreenBackground">@color/fondo_arranque</item>
+        <item name="windowSplashScreenAnimatedIcon">@android:color/transparent</item>
     </style>
 </resources>

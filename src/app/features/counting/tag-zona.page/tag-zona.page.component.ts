@@ -4,15 +4,12 @@ import { ViewWillEnter } from '@ionic/angular';
 import {
   AlertController,
   IonButton,
-  IonButtons,
   IonContent,
+  IonFooter,
   IonHeader,
   IonIcon,
   IonInput,
-  IonMenuButton,
   IonSpinner,
-  IonTitle,
-  IonToolbar,
 } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 import { alertCircleOutline, arrowForwardOutline, barcodeOutline, listOutline, lockClosedOutline, searchOutline } from 'ionicons/icons';
@@ -24,8 +21,9 @@ import { ConteoListFacade } from '../../../state/conteo/conteo-list.facade';
 import { AsegurarRondaAbiertaUseCase } from '../../../application/conteo/asegurar-ronda-abierta.use-case';
 import { stripEmojis } from '../../../shared/utils/text.utils';
 import { BuscadorService } from '../../../shared/services/buscador.service';
-import { NetworkService } from '../../../shared/services/network.service';
-import { HeaderStatusComponent } from '../../../shared/components/header-status/header-status.component';
+import { SucursalFacade } from '../../../state/sucursal/sucursal.facade';
+import { BarraSuperiorComponent } from '../../../shared/components/barra-superior/barra-superior.component';
+import { SombraFinalDirective } from '../../../shared/directives/sombra-final.directive';
 
 /*
  * Pantalla previa al conteo: se ingresa/escanea el TAG
@@ -48,16 +46,14 @@ import { HeaderStatusComponent } from '../../../shared/components/header-status/
   standalone: true,
   imports: [
     IonButton,
-    IonButtons,
     IonContent,
+    IonFooter,
     IonHeader,
     IonIcon,
     IonInput,
-    IonMenuButton,
     IonSpinner,
-    IonTitle,
-    IonToolbar,
-    HeaderStatusComponent,
+    BarraSuperiorComponent,
+    SombraFinalDirective,
   ],
 })
 export class TagZonaPageComponent implements ViewWillEnter {
@@ -71,10 +67,14 @@ export class TagZonaPageComponent implements ViewWillEnter {
   private zonaFacade      = inject(ZonaFacade);
   private conteoList      = inject(ConteoListFacade);
   private buscador        = inject(BuscadorService);
-  private network         = inject(NetworkService);
+  private sucursalFacade  = inject(SucursalFacade);
   private asegurarRonda   = inject(AsegurarRondaAbiertaUseCase);
 
-  isOnline = this.network.isOnline;
+  /* La tienda, como contexto en la barra de arriba. */
+  lineaTienda = computed(() => {
+    const store = this.sucursalFacade.currentStore();
+    return store ? `${store.nombre} (${store.codigoTienda})` : null;
+  });
 
   currentEvent    = this.eventoFacade.selectedEvent;
   iteracionActual = this.conteoList.iteracionActiva;

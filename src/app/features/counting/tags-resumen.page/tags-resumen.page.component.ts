@@ -4,25 +4,21 @@ import { Router } from '@angular/router';
 import { ViewWillEnter } from '@ionic/angular';
 import {
   AlertController,
-  IonBackButton,
   IonButton,
-  IonButtons,
   IonContent,
+  IonFooter,
   IonHeader,
   IonIcon,
   IonInput,
   IonLabel,
-  IonMenuButton,
   IonSegment,
   IonSegmentButton,
   IonSpinner,
-  IonTitle,
-  IonToolbar,
   ToastController,
 } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 import {
-  alertCircleOutline, checkmarkDoneOutline, cloudDoneOutline, cloudUploadOutline,
+  alertCircleOutline, checkmarkDoneOutline, chevronDownOutline, chevronUpOutline, cloudDoneOutline, cloudUploadOutline,
   createOutline, helpCircleOutline, refreshOutline, searchOutline, timeOutline, trashOutline,
 } from 'ionicons/icons';
 import { AuthFacade } from '../../../state/auth/auth.facade';
@@ -38,8 +34,9 @@ import { ResumenEventoFacade } from '../../../state/conteo/resumen-evento.facade
 import { SesionTrabajoFacade } from '../../../state/sesion-trabajo/sesion-trabajo.facade';
 import { ConteoTrazabilidadItem } from '../../../domain/conteo/models/conteo-trazabilidad-item.model';
 import { BuscadorService } from '../../../shared/services/buscador.service';
-import { NetworkService } from '../../../shared/services/network.service';
-import { HeaderStatusComponent } from '../../../shared/components/header-status/header-status.component';
+import { BarraSuperiorComponent } from '../../../shared/components/barra-superior/barra-superior.component';
+import { SombraFinalDirective } from '../../../shared/directives/sombra-final.directive';
+import { crearDespliegue } from '../../../shared/utils/despliegue.utils';
 
 /*
  * Resumen de los conteos del evento, agrupados por ubicación y estado
@@ -56,21 +53,18 @@ import { HeaderStatusComponent } from '../../../shared/components/header-status/
   templateUrl: './tags-resumen.page.component.html',
   standalone: true,
   imports: [
-    IonBackButton,
     IonButton,
-    IonButtons,
     IonContent,
+    IonFooter,
     IonHeader,
     IonIcon,
     IonInput,
-    IonMenuButton,
     IonSegment,
     IonSegmentButton,
     IonLabel,
     IonSpinner,
-    IonTitle,
-    IonToolbar,
-    HeaderStatusComponent,
+    BarraSuperiorComponent,
+    SombraFinalDirective,
   ],
 })
 export class TagsResumenPageComponent implements ViewWillEnter {
@@ -88,9 +82,6 @@ export class TagsResumenPageComponent implements ViewWillEnter {
   private resumenFacade = inject(ResumenEventoFacade);
   private sesionTrabajo = inject(SesionTrabajoFacade);
   private buscador = inject(BuscadorService);
-  private network = inject(NetworkService);
-
-  isOnline = this.network.isOnline;
 
   currentEvent = this.eventoFacade.selectedEvent;
   // Ronda activa derivada de sod_conteo, no la pestaña que el usuario esté mirando.
@@ -102,7 +93,7 @@ export class TagsResumenPageComponent implements ViewWillEnter {
     if (!evento) return [];
     return this.conteoList.conteos().filter((c) => c.eventoId === evento.id);
   });
-  // Pestañas por iteración — normalmente hay una sola mientras no exista reconteo real.
+  // Segmento por iteración — normalmente hay una sola mientras no exista reconteo real.
   iteracionesReales = computed(() => {
     const set = new Set(this.resumenesEvento().map((c) => c.iteracion));
     return [...set].sort((a, b) => b - a);
@@ -115,8 +106,8 @@ export class TagsResumenPageComponent implements ViewWillEnter {
   });
 
   /*
-   * Buscador de TAG. Las pestañas se recorren en horizontal y una jornada deja
-   * decenas: sin filtro hay que arrastrar a ojo hasta encontrar el número.
+   * Buscador de TAG. Una jornada deja decenas de TAG: sin filtro hay que
+   * recorrer la lista a ojo hasta encontrar el número.
    *
    * Filtra por coincidencia parcial y no exacta — el operador recuerda "el
    * cincuenta y algo" más seguido que el número completo.
@@ -155,6 +146,9 @@ export class TagsResumenPageComponent implements ViewWillEnter {
     const id = this.conteoSeleccionadoIdSignal();
     return conteos.find((c) => c.ubicacionId === id) ?? conteos[0];
   });
+
+  /* La cascada es solo de la primera vez que aparece la lista: buscar no vuelve a animar. */
+  despliegue = crearDespliegue(this.conteosComoPestanas);
 
   /*
    * TAGs distintos de TODO el evento, para el avance de arriba.
@@ -237,7 +231,7 @@ export class TagsResumenPageComponent implements ViewWillEnter {
 
   constructor() {
     addIcons({
-      alertCircleOutline, checkmarkDoneOutline, cloudDoneOutline, cloudUploadOutline,
+      alertCircleOutline, checkmarkDoneOutline, chevronDownOutline, chevronUpOutline, cloudDoneOutline, cloudUploadOutline,
       createOutline, helpCircleOutline, refreshOutline, searchOutline, timeOutline, trashOutline,
     });
 
@@ -419,6 +413,7 @@ export class TagsResumenPageComponent implements ViewWillEnter {
   async eliminarReal(c: ConteoResumen): Promise<void> {
     const alert = await this.alertController.create({
       header: 'Eliminar conteo',
+      cssClass: 'hoja-peligro',
       message: `¿Eliminar el conteo del TAG ${c.tag} (${c.zonaCodigo})?`,
       buttons: [
         { text: 'Cancelar', role: 'cancel' },
@@ -449,9 +444,7 @@ export class TagsResumenPageComponent implements ViewWillEnter {
     this.visiblesTrazabilidad.set(this.PAGE_SIZE);
   }
 
-  onConteoChange(event: Event): void {
-    const value = (event as CustomEvent<{ value: string | number }>).detail.value;
-    const ubicacionId = Number(value);
-    this.conteoSeleccionadoIdSignal.set(Number.isFinite(ubicacionId) ? ubicacionId : null);
+  seleccionarConteo(ubicacionId: number): void {
+    this.conteoSeleccionadoIdSignal.set(ubicacionId);
   }
 }

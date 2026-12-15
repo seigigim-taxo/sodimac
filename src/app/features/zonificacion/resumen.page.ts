@@ -1,9 +1,9 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ViewWillEnter } from '@ionic/angular';
-import { ActionSheetController, AlertController, IonBackButton, IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonProgressBar, IonSkeletonText, IonSpinner, IonTitle, IonToolbar } from '@ionic/angular/standalone';
+import { ActionSheetController, AlertController, IonButton, IonContent, IonFooter, IonHeader, IonIcon, IonProgressBar, IonSpinner } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
-import { alertCircleOutline, checkmarkCircleOutline, chevronForwardOutline, cloudOfflineOutline, informationCircleOutline, layersOutline, lockClosedOutline, refreshOutline, timeOutline } from 'ionicons/icons';
+import { addOutline, alertCircleOutline, checkmarkCircleOutline, chevronForwardOutline, cloudOfflineOutline, informationCircleOutline, layersOutline, lockClosedOutline, refreshOutline, timeOutline } from 'ionicons/icons';
 import { OperacionEnCola } from '../../domain/zonificacion/models/operacion-zonificacion.model';
 import { decidirConfirmacion, textoReabrir } from '../../domain/zonificacion/utils/confirmacion-zonificacion.utils';
 import { ETIQUETA_ESTADO_VISUAL, TONO_ESTADO_VISUAL, estadoVisualDeResumen } from '../../domain/zonificacion/utils/estado-visual.utils';
@@ -12,6 +12,9 @@ import { mensajeZonificacion } from '../../domain/zonificacion/utils/mensajes-zo
 import { NetworkService } from '../../shared/services/network.service';
 import { senalLentitud } from './lentitud';
 import { MensajeZonificacion, ZonificacionFacade } from '../../state/zonificacion/zonificacion.facade';
+import { BarraSuperiorComponent } from '../../shared/components/barra-superior/barra-superior.component';
+import { SombraFinalDirective } from '../../shared/directives/sombra-final.directive';
+import { crearDespliegue } from '../../shared/utils/despliegue.utils';
 
 /* Una operación que el servidor rechazó, con el motivo ya en palabras. */
 export interface FilaRechazo {
@@ -49,7 +52,7 @@ export function filaDeRechazo(op: OperacionEnCola): FilaRechazo {
   selector: 'app-zonificacion-resumen',
   templateUrl: './resumen.page.html',
   standalone: true,
-  imports: [IonBackButton, IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonProgressBar, IonSkeletonText, IonSpinner, IonTitle, IonToolbar],
+  imports: [IonButton, IonContent, IonHeader, IonIcon, IonProgressBar, IonSpinner, IonFooter, BarraSuperiorComponent, SombraFinalDirective],
 })
 export class ZonificacionResumenPage implements ViewWillEnter {
   private route = inject(ActivatedRoute);
@@ -86,6 +89,8 @@ export class ZonificacionResumenPage implements ViewWillEnter {
     const v = this.vista();
     return v ? filasDeRangos(v, this.estado()) : [];
   });
+  /* Cascada solo la primera vez que aparece la lista. */
+  despliegue = crearDespliegue(this.filas);
   totales = computed(() => {
     const v = this.vista();
     return v ? totalesDeResumen(v) : { tagsZonificados: 0, tagsAnulados: 0 };
@@ -119,7 +124,7 @@ export class ZonificacionResumenPage implements ViewWillEnter {
   pedirReabrirPorTagsFuera = computed(() => this.vista()?.estado === 'CONFIRMADA');
 
   constructor() {
-    addIcons({ alertCircleOutline, checkmarkCircleOutline, chevronForwardOutline, cloudOfflineOutline, informationCircleOutline, layersOutline, lockClosedOutline, refreshOutline, timeOutline });
+    addIcons({ addOutline, alertCircleOutline, checkmarkCircleOutline, chevronForwardOutline, cloudOfflineOutline, informationCircleOutline, layersOutline, lockClosedOutline, refreshOutline, timeOutline });
   }
 
   async ionViewWillEnter(): Promise<void> {

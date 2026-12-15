@@ -29,6 +29,7 @@ import { VigenciaDiaService } from '../../shared/services/vigencia-dia.service';
 import { NetworkService } from '../../shared/services/network.service';
 import { cleanRut, formatRut, validateRut } from '../../shared/utils/rut.utils';
 import { APP_VERSION } from '../../core/version';
+import { pantallaDeMarcaVisible } from '../../state/theme/theme.facade';
 
 @Component({
   selector: 'app-login',
@@ -44,6 +45,9 @@ import { APP_VERSION } from '../../core/version';
   ],
 })
 export class LoginPage implements OnInit {
+  ionViewWillEnter(): void { pantallaDeMarcaVisible(true); }
+  ionViewWillLeave(): void { pantallaDeMarcaVisible(false); }
+
   private fb     = inject(FormBuilder);
   private auth   = inject(AuthFacade);
   private router = inject(Router);

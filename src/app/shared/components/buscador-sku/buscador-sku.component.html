@@ -1,6 +1,5 @@
 <ion-input [value]="valor()" (ionInput)="onInput($event)" aria-label="Buscar SKU en el evento"
-  placeholder="Escribe un SKU" inputmode="search" class="input-base"
-  style="--background: var(--app-surface-hover); --border-color: var(--app-primary); --border-width: 2px;">
+  placeholder="Escribe un SKU" inputmode="search" class="input-base">
   <ion-icon slot="start" name="search-outline"></ion-icon>
 </ion-input>
 
@@ -8,7 +7,7 @@
      salta de tamaño mientras el operador escribe. -->
 <div class="buscador-resultados">
   @if (buscando()) {
-  <div class="flex justify-center py-6">
+  <div class="cargando-linea py-6">
     <ion-spinner name="crescent" color="primary"></ion-spinner>
   </div>
   } @else if (terminoCorto()) {
@@ -23,14 +22,14 @@
   @for (r of resultados(); track $index) {
   <div class="buscador-fila">
     <div class="flex items-baseline justify-between gap-2">
-      <span class="num text-[13px] font-bold" style="color: var(--app-text);">{{ r.sku }}</span>
+      <span class="item-sku">{{ r.sku }}</span>
     </div>
     <p class="text-[13px] mt-1" style="color: var(--app-text);">
       TAG {{ r.tag ?? '—' }}
     </p>
     <div class="flex items-baseline justify-between gap-2">
       <span class="text-[12px]" style="color: var(--app-text-muted);">{{ zonaTexto(r) }}</span>
-      <span class="num text-[13px] font-bold" style="color: var(--app-primary);">
+      <span class="num text-[13px] font-bold" style="color: var(--app-primary-text);">
         {{ r.cantidad }} unidad(es)
       </span>
     </div>

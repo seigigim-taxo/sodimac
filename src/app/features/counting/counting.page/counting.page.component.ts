@@ -4,24 +4,19 @@ import { ViewWillEnter } from '@ionic/angular';
 import {
   AlertController,
   IonButton,
-  IonButtons,
   IonContent,
+  IonFooter,
   IonHeader,
   IonIcon,
   IonInput,
   IonLabel,
-  IonMenuButton,
   IonSegment,
   IonSegmentButton,
   IonSpinner,
-  IonTitle,
-  IonToolbar,
   ToastController,
 } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
-import {
-  addOutline, alertCircleOutline, chevronDownOutline, chevronUpOutline, closeCircleOutline, flagOutline, removeOutline, searchOutline, statsChartOutline, syncOutline, timeOutline, trashOutline,
-} from 'ionicons/icons';
+import { addOutline, alertCircleOutline, chevronDownOutline, chevronUpOutline, closeCircleOutline, flagOutline, removeOutline, searchOutline, statsChartOutline, syncOutline, timeOutline, trashOutline, banOutline, checkmarkOutline, warningOutline } from 'ionicons/icons';
 import { ScanComponent, CodigoCapturado } from '../../../shared/components/scan/scan.component';
 import { MedioCaptura } from '../../../domain/conteo/models/medio-captura.model';
 import { EventoFacade } from '../../../state/evento/evento.facade';
@@ -33,11 +28,12 @@ import { ConteoListFacade } from '../../../state/conteo/conteo-list.facade';
 import { ResumenEventoFacade, ResumenEvento } from '../../../state/conteo/resumen-evento.facade';
 import { AjustesFacade } from '../../../state/ajustes/ajustes.facade';
 import { BuscadorService } from '../../../shared/services/buscador.service';
-import { NetworkService } from '../../../shared/services/network.service';
 import { AvisoSincronizacionService } from '../../../shared/services/aviso-sincronizacion.service';
 import { BeepService } from '../../../shared/services/beep.service';
 import { AlertaSonidoService } from '../../../shared/services/alerta-sonido.service';
-import { HeaderStatusComponent } from '../../../shared/components/header-status/header-status.component';
+import { BarraSuperiorComponent } from '../../../shared/components/barra-superior/barra-superior.component';
+import { SombraFinalDirective } from '../../../shared/directives/sombra-final.directive';
+import { crearDespliegue } from '../../../shared/utils/despliegue.utils';
 import { CardColapsableComponent } from '../../../shared/components/card-colapsable/card-colapsable.component';
 
 /*
@@ -93,6 +89,8 @@ interface ResultadoScan {
    * tiene en la mano — y recién después el otro código como referencia.
    */
   codigoBarrasEscaneado?: boolean;
+  /* true cuando la lectura ya quedó escrita; en modo cantidad primero solo se reconoce. */
+  registrado?: boolean;
 }
 
 /*
@@ -113,19 +111,17 @@ function esFallo(estado: ResultadoScan['estado']): boolean {
   imports: [
     ScanComponent,
     IonButton,
-    IonButtons,
     IonContent,
+    IonFooter,
     IonHeader,
     IonIcon,
     IonInput,
     IonLabel,
-    IonMenuButton,
     IonSegment,
     IonSegmentButton,
     IonSpinner,
-    IonTitle,
-    IonToolbar,
-    HeaderStatusComponent,
+    BarraSuperiorComponent,
+    SombraFinalDirective,
     CardColapsableComponent,
   ],
 })
@@ -142,12 +138,10 @@ export class CountingPageComponent implements ViewWillEnter {
   private resumenFacade     = inject(ResumenEventoFacade);
   private ajustes           = inject(AjustesFacade);
   private buscador          = inject(BuscadorService);
-  private network           = inject(NetworkService);
   private avisoSync         = inject(AvisoSincronizacionService);
   private beep              = inject(BeepService);
   private alertaSonido      = inject(AlertaSonidoService);
 
-  isOnline = this.network.isOnline;
   sesionCargando = this.conteo.loading;
 
   private scanComp      = viewChild(ScanComponent);
@@ -394,9 +388,27 @@ export class CountingPageComponent implements ViewWillEnter {
     return `linear-gradient(${tinte}, ${tinte}), var(--app-bg-gradient)`;
   });
 
+  /* Marco de la pantalla, junto con el tinte de fondoScan. */
+  destello = computed<'ok' | 'mal' | null>(() => {
+    const estado = this.destelloScan();
+    return estado ? (esFallo(estado) ? 'mal' : 'ok') : null;
+  });
+
+  /* Lista de cero o un elemento: así cada lectura nueva vuelve a entrar en pantalla. */
+  lecturaReciente = computed(() => {
+    const scan = this.lastScan();
+    return scan ? [scan] : [];
+  });
+
+  zonaTexto = computed(() => {
+    const zona = this.zonaActual();
+    return zona ? zona.descripcion || zona.nombre : null;
+  });
+
   totalItems    = computed(() => this.itemsView().length);
   // Q contado del tag en curso: suma de unidades escaneadas, no cantidad de SKU distintos.
   totalUnidades = computed(() => this.itemsView().reduce((sum, i) => sum + i.cantidad, 0));
+  resumenDato = computed(() => `${this.totalItems()} SKU · ${this.totalUnidades()} prod.`);
 
   // Filtra la lista de lecturas por SKU o descripción — no afecta el conteo, solo la vista.
   itemsFiltrados = computed(() => {
@@ -411,13 +423,14 @@ export class CountingPageComponent implements ViewWillEnter {
   visibleCount   = signal(this.PAGE_SIZE);
   itemsPaginados = computed(() => this.itemsFiltrados().slice(0, this.visibleCount()));
   hayMasItems    = computed(() => this.itemsFiltrados().length > this.visibleCount());
+  despliegue     = crearDespliegue(this.itemsPaginados);
 
   verMasItems(): void {
     this.visibleCount.update((v) => v + this.PAGE_SIZE);
   }
 
   constructor() {
-    addIcons({ addOutline, alertCircleOutline, chevronDownOutline, chevronUpOutline, closeCircleOutline, flagOutline, removeOutline, searchOutline, statsChartOutline, trashOutline });
+    addIcons({ addOutline, alertCircleOutline, banOutline, checkmarkOutline, chevronDownOutline, chevronUpOutline, closeCircleOutline, flagOutline, removeOutline, searchOutline, statsChartOutline, syncOutline, timeOutline, trashOutline, warningOutline });
   }
 
   abrirBuscador(): void {
@@ -652,6 +665,7 @@ export class CountingPageComponent implements ViewWillEnter {
       this.setLastScan({
         sku: info?.sku ?? codigo,
         estado: resultado === 'valido' ? 'OK' : 'FUERA_DE_MUESTRA',
+        registrado: resultado === 'valido',
         descripcion: info?.descripcion,
         codigoBarras: info?.codigoBarras,
         codigoBarrasEscaneado: info?.codigoBarras === info?.codigoResuelto,
@@ -805,6 +819,7 @@ export class CountingPageComponent implements ViewWillEnter {
     if (!lectura) return;
     const alert = await this.alertController.create({
       header:  'Eliminar lectura',
+      cssClass: 'hoja-peligro',
       message: `¿Eliminar esta lectura de ${lectura.descripcion} (cantidad ${lectura.cantidad})?`,
       buttons: [
         { text: 'Cancelar', role: 'cancel' },
@@ -860,6 +875,7 @@ export class CountingPageComponent implements ViewWillEnter {
 
     const alert = await this.alertController.create({
       header:  'Descartar TAG',
+      cssClass: 'hoja-peligro',
       message: `Vas a salir del TAG ${this.tagActual()} sin contar nada. No queda registrado.`,
       buttons: [
         { text: 'Cancelar', role: 'cancel' },

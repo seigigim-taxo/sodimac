@@ -1,0 +1,29 @@
+<ion-toolbar>
+  <div class="barra" [class.con-volver]="volver()">
+    @if (volver(); as destino) {
+    <ion-back-button [defaultHref]="destino" text="" aria-label="Volver"></ion-back-button>
+    }
+    <div class="textos">
+      <h1 [class.grande]="grande()">{{ titulo() }}</h1>
+      <p class="bajada">
+        @if (enLinea()) {
+        <span class="conexion">En línea</span>
+        } @else {
+        <span class="conexion sin"><ion-icon name="cloud-offline-outline"></ion-icon>Sin conexión</span>
+        }
+        @if (contexto(); as texto) {
+        <span class="contexto">· {{ texto }}</span>
+        }
+      </p>
+    </div>
+    <ng-content></ng-content>
+    @if (conBuscador()) {
+    <button type="button" class="icono-btn presionable" aria-label="Buscar SKU" (click)="buscar.emit()">
+      <ion-icon name="search-outline"></ion-icon>
+    </button>
+    }
+    @if (conMenu()) {
+    <app-boton-menu></app-boton-menu>
+    }
+  </div>
+</ion-toolbar>

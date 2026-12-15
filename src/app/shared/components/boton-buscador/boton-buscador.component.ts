@@ -1,6 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { IonIcon, IonModal } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
+import { panelEntra, panelSale } from '../../../core/movimiento/animacion-hoja';
 import { closeOutline } from 'ionicons/icons';
 import { BuscadorSkuComponent } from '../buscador-sku/buscador-sku.component';
 import { BuscadorService } from '../../services/buscador.service';
@@ -18,6 +19,8 @@ import { BuscadorService } from '../../services/buscador.service';
   imports: [BuscadorSkuComponent, IonIcon, IonModal],
 })
 export class BotonBuscadorComponent {
+  readonly entra = panelEntra;
+  readonly sale = panelSale;
   private buscador = inject(BuscadorService);
 
   readonly abierto = this.buscador.abierto;

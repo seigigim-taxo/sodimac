@@ -1,26 +1,10 @@
 <ion-header>
-  <ion-toolbar>
-    <ion-buttons slot="start">
-      @if (isOnline()) {
-        <span class="conexion-indicator" style="color: var(--app-success);">● En línea</span>
-      } @else {
-        <span class="conexion-indicator" style="color: var(--app-danger, #ef4444);">● Sin conexión</span>
-      }
-    </ion-buttons>
-    <ion-title>
-      <app-header-status />
-    </ion-title>
-    <ion-buttons slot="end">
-      <ion-button (click)="abrirBuscador()" aria-label="Buscar SKU">
-        <ion-icon slot="icon-only" name="search-outline"></ion-icon>
-      </ion-button>
-      <ion-menu-button></ion-menu-button>
-    </ion-buttons>
-  </ion-toolbar>
+  <app-barra-superior [titulo]="tituloBarra()" [contexto]="contextoBarra()" [conBuscador]="true" [conMenu]="true"
+    (buscar)="abrirBuscador()"></app-barra-superior>
 </ion-header>
 
-<ion-content>
-  <div class="page-inner py-6">
+<ion-content appSombraFinal>
+  <div class="page-inner">
 
     <!--
       FRANJA DE AVISOS. Va primero y siempre, para que el resultado de una
@@ -45,14 +29,14 @@
       aviso de versión nueva o del de conteo nuevo encontrado.
     -->
     @if (jornadaCerrada(); as diaCerrado) {
-    <div class="status-banner status-banner-warning mb-4">
+    <div class="status-banner status-banner-warning">
       <ion-icon name="alert-circle-outline"></ion-icon>
       <span>
         Cambió el día: la jornada del <strong>{{ nombreDia(diaCerrado) }}</strong> se cerró.
         Lo que haya quedado sin enviar de ese día ya no se envía.
         Selecciona una jornada para seguir.
       </span>
-      <ion-button fill="clear" size="small" (click)="descartarAvisoJornadaCerrada()">Entendido</ion-button>
+      <ion-button class="ml-auto" fill="clear" size="small" (click)="descartarAvisoJornadaCerrada()">Entendido</ion-button>
     </div>
     }
 
@@ -66,7 +50,7 @@
       apta para seguir trabajando.
     -->
     @if (hayVersionNueva()) {
-    <div class="status-banner status-banner-info status-banner-acciones mb-4">
+    <div class="status-banner status-banner-info status-banner-acciones">
       <div class="banner-linea">
         <ion-icon name="sync-outline"></ion-icon>
         <span>
@@ -88,27 +72,27 @@
     }
 
     @if (avisoNuevoConteo(); as nombre) {
-    <div class="status-banner status-banner-info mb-4">
+    <div class="status-banner status-banner-info">
       <ion-icon name="sync-outline"></ion-icon>
       <span>Tienes un conteo nuevo: <strong>{{ nombre }}</strong>. Selecciónalo para empezar.</span>
     </div>
     }
 
     @if (avisoTiendaActualizada(); as nombreTienda) {
-    <div class="status-banner status-banner-info mb-4">
+    <div class="status-banner status-banner-info">
       <ion-icon name="sync-outline"></ion-icon>
       <span>Te reasignaron a otra tienda: <strong>{{ nombreTienda }}</strong>.</span>
     </div>
     }
 
     @if (sinNovedad()) {
-    <div class="status-banner status-banner-info mb-4">
+    <div class="status-banner status-banner-info">
       <span>Todavía no hay un conteo nuevo asignado. Vuelve a intentar más tarde.</span>
     </div>
     }
 
     @if (errorAsignacion(); as error) {
-    <div class="status-banner status-banner-error mb-4">
+    <div class="status-banner status-banner-error">
       <ion-icon name="alert-circle-outline"></ion-icon>
       <span>{{ error }}</span>
     </div>
@@ -119,7 +103,7 @@
       lo que el servidor rechazó necesita una decisión del operador (aviso ámbar).
     -->
     @if (conteoZonificacion().rechazadas > 0) {
-    <div class="status-banner status-banner-warning status-banner-acciones mb-4" data-testid="aviso-rechazados">
+    <div class="status-banner status-banner-warning status-banner-acciones" data-testid="aviso-rechazados">
       <div class="banner-linea">
         <ion-icon name="alert-circle-outline"></ion-icon>
         <span>
@@ -134,10 +118,10 @@
     }
 
     @if (conteoZonificacion().pendientes > 0) {
-    <div class="status-banner status-banner-error status-banner-acciones mb-4" data-testid="aviso-no-enviada">
+    <div class="status-banner status-banner-error status-banner-acciones" data-testid="aviso-no-enviada">
       <div class="banner-linea">
         @if (enviandoZonificacion() || reintentandoZonificacion()) {
-        <ion-spinner name="crescent" style="width: 18px; height: 18px; flex-shrink: 0;"></ion-spinner>
+        <ion-spinner name="crescent"></ion-spinner>
         <span data-testid="enviando-zonificacion"><strong>Enviando zonificación ({{ conteoZonificacion().pendientes }})…</strong></span>
         } @else {
         <ion-icon name="alert-circle-outline"></ion-icon>
@@ -152,10 +136,11 @@
     </div>
     }
 
-    <!-- Tienda: solo informativa, no se selecciona -->
+    <!-- La tienda va en la barra de arriba; acá solo su carga y sus errores. -->
     @if (storeLoading()) {
-    <div class="flex justify-center py-6">
-      <ion-spinner name="crescent" color="primary"></ion-spinner>
+    <div class="card" aria-busy="true" aria-label="Cargando la tienda">
+      <div class="esqueleto esqueleto-brillo" style="width: 55%;"></div>
+      <div class="esqueleto esqueleto-brillo mt-3" style="width: 80%;"></div>
     </div>
     }
 
@@ -167,43 +152,27 @@
     }
 
     @if (noStores()) {
-    <div class="error-pill">
-      <ion-icon name="alert-circle-outline"></ion-icon>
-      <span>No tienes una tienda asignada</span>
+    <div class="vacio-estado">
+      <div class="redondo"><ion-icon name="business-outline"></ion-icon></div>
+      <b>No tienes una tienda asignada</b>
     </div>
     }
 
-    @if (!storeLoading() && currentStore(); as store) {
-    <div class="card mb-6">
-      <div class="flex items-center gap-3">
-        <div class="icon-badge">
-          <ion-icon name="business-outline"></ion-icon>
-        </div>
-        <div class="min-w-0">
-          <p class="field-label mb-1">Tienda</p>
-          <p class="text-[15px] font-bold truncate" style="color: var(--app-text);">{{ store.nombre }}</p>
-          <p class="text-[12px] num" style="color: var(--app-text-muted);">{{ store.codigoTienda }}</p>
-        </div>
-      </div>
-    </div>
-    }
-
-    <!-- Zonificación: la entrada al módulo. El aviso de lo no enviado llega en una fase siguiente. -->
+    <!-- Zonificación: la entrada al módulo. -->
     @if (currentStore()) {
-    <div class="card card-interactive mb-6" role="button" tabindex="0" data-testid="acceso-zonificacion"
+    <div class="card card-interactive fila" role="button" tabindex="0" data-testid="acceso-zonificacion"
          (click)="irAZonificacion()" (keydown.enter)="irAZonificacion()">
-      <div class="flex items-center gap-3">
-        <div class="icon-badge">
-          <ion-icon name="layers-outline"></ion-icon>
-        </div>
-        <div class="min-w-0">
-          <p class="text-[15px] font-bold" style="color: var(--app-text);">Zonificación</p>
-          <p class="text-[12px]" style="color: var(--app-text-muted);">Zonifica los TAG de tus agendas</p>
-        </div>
-        @if (conteoZonificacion().rechazadas > 0) {
-        <span class="badge badge-warning ml-auto" data-testid="chip-rechazados">{{ conteoZonificacion().rechazadas }} {{ conteoZonificacion().rechazadas === 1 ? 'rechazado' : 'rechazados' }}</span>
-        }
+      <div class="icon-badge">
+        <ion-icon name="layers-outline"></ion-icon>
       </div>
+      <div class="crece">
+        <p class="titulo-tarjeta">Zonificación</p>
+        <p class="mini tenue">Zonifica los TAG de tus agendas</p>
+      </div>
+      @if (conteoZonificacion().rechazadas > 0) {
+      <span class="badge badge-warning" data-testid="chip-rechazados">{{ conteoZonificacion().rechazadas }} {{ conteoZonificacion().rechazadas === 1 ? 'rechazado' : 'rechazados' }}</span>
+      }
+      <ion-icon name="chevron-forward-outline" class="tenue" aria-hidden="true"></ion-icon>
     </div>
     }
 
@@ -216,15 +185,14 @@
       contradice. Sin eventos manda el mensaje de estado.
     -->
     @if (eventosVisibles().length > 0) {
-    <div class="flex flex-col gap-2 mb-4">
-      <h2 class="page-title">Selecciona un evento</h2>
-      <p class="page-subtitle">Elige el evento de inventario para continuar</p>
-    </div>
+    <h2 class="page-title">Selecciona un evento</h2>
+    <p class="page-subtitle">Elige el evento de inventario para continuar</p>
     }
 
     @if (eventsLoading()) {
-    <div class="flex justify-center py-10">
-      <ion-spinner name="crescent" color="primary"></ion-spinner>
+    <div class="card" aria-busy="true" aria-label="Cargando los eventos">
+      <div class="esqueleto esqueleto-brillo" style="width: 55%;"></div>
+      <div class="esqueleto esqueleto-brillo mt-3" style="width: 80%;"></div>
     </div>
     }
 
@@ -243,61 +211,40 @@
       ayer todavía guardado el operador entraba y veía un vacío.
 
       Va como estado informativo y no como error: no tener trabajo asignado es
-      un resultado normal de la jornada, sobre todo temprano.
+      un resultado normal de la jornada, sobre todo temprano. La acción para
+      consultar de nuevo está en el pie.
     -->
     @if (sinTrabajoHoy()) {
-    <div class="card mb-4 text-center py-6">
-      <ion-icon name="information-circle-outline" class="text-3xl mb-2" style="color: var(--app-text-muted);"></ion-icon>
+    <div class="card vacio-estado anim-entrada">
+      <div class="redondo"><ion-icon name="information-circle-outline"></ion-icon></div>
       @if (terminoElDeHoy()) {
       <!-- Se nombra el conteo terminado cuando se sabe cuál fue: "terminaste el
            de hoy" a secas deja al operador sin saber si la app se refiere al
            que él acaba de cerrar. -->
       @if (selectedEvent(); as evento) {
-      <p class="font-medium">Terminaste el conteo de {{ evento.nombre }}</p>
+      <b>Terminaste el conteo de {{ evento.nombre }}</b>
       } @else {
-      <p class="font-medium">Terminaste el conteo de hoy</p>
+      <b>Terminaste el conteo de hoy</b>
       }
-      <p class="text-sm mt-1" style="color: var(--app-text-muted);">
-        No hay otro conteo asignado por ahora. Actualiza para ver si el SGO ya te asignó uno.
-      </p>
+      <p>No hay otro conteo asignado por ahora. Actualiza para ver si el SGO ya te asignó uno.</p>
       } @else {
-      <p class="font-medium">No tienes un conteo asignado para hoy ni para los próximos días</p>
-      <p class="text-sm mt-1" style="color: var(--app-text-muted);">
-        Cuando el SGO te asigne uno, aparece acá. Consulta si ya está disponible.
-      </p>
+      <b>No tienes un conteo asignado para hoy ni para los próximos días</b>
+      <p>Cuando el SGO te asigne uno, aparece acá. Consulta si ya está disponible.</p>
       }
     </div>
-
-    <!--
-      La acción tiene que estar en este estado. Antes el botón sólo aparecía con
-      un evento seleccionado y en análisis, así que el operador sin nada
-      asignado no tenía forma de consultar: la única salida era cerrar sesión y
-      volver a entrar para que se resincronizara.
-    -->
-    <ion-button expand="block" class="btn-primary" [disabled]="buscandoConteo()"
-      (click)="buscarNuevoConteo()">
-      @if (buscandoConteo()) {
-      <ion-spinner name="crescent" slot="start" color="light"></ion-spinner>
-      Actualizando…
-      } @else {
-      <ion-icon slot="start" name="sync-outline"></ion-icon>
-      Actualizar
-      }
-    </ion-button>
     }
 
     @if (eventosVisibles().length > 0) {
-    <div class="flex flex-col gap-4">
+    <div class="flex flex-col gap-3 escalonado">
       @for (evento of eventosVisibles(); track evento.id) {
       <div class="card" [class.card-interactive]="puedeSeleccionar(evento)"
-        [class.card-selected]="selectedEvent()?.id === evento.id" [style.opacity]="puedeSeleccionar(evento) ? 1 : 0.55"
+        [class.card-selected]="selectedEvent()?.id === evento.id" [class.card-atenuada]="!puedeSeleccionar(evento)"
         (click)="selectEvento(evento)">
-        <div class="store-row">
-          <span class="store-label">Evento</span>
-          <span class="store-value font-bold"
-            [style.color]="selectedEvent()?.id === evento.id ? 'var(--app-primary)' : 'var(--app-text)'">
-            {{ evento.nombre }}
-          </span>
+        <div class="store-row fila entre">
+          <span class="store-label sr-only">Evento</span>
+          <span class="store-value titulo-tarjeta crece">{{ evento.nombre }}</span>
+          <ion-icon class="marca-evento" [class.elegido]="selectedEvent()?.id === evento.id" aria-hidden="true"
+            [name]="selectedEvent()?.id === evento.id ? 'checkmark-circle' : 'ellipse-outline'"></ion-icon>
         </div>
         <!--
           El día va antes de la fecha y no después: con dos tarjetas casi
@@ -305,52 +252,37 @@
           único que el operador necesita leer para elegir. La fecha exacta queda
           al lado para confirmar.
         -->
-        <div class="store-row">
-          <span class="store-label">Fecha programada</span>
-          <span class="store-value num flex items-center gap-2">
-            @if (diaRelativo(evento); as dia) {
-            <span class="badge" [class.badge-success]="dia === 'Hoy'">{{ dia }}</span>
-            }
-            {{ evento.fechaProgramada }}
-            @if (esVencido(evento)) {
-            <span style="color: var(--ion-color-danger); font-weight: 700;"> · Vencido</span>
-            }
-          </span>
-        </div>
-        <div class="store-row">
-          <span class="store-label">Estado</span>
-          <span class="flex items-center gap-2">
-            <span class="badge" [class.badge-error]="esCerrado(evento)">{{ estadoEfectivoLabel(evento) }}</span>
-            @if (esCerrado(evento)) {
-            <span class="badge badge-error">No disponible</span>
-            }
-          </span>
+        <div class="flex flex-wrap items-center justify-between gap-2 mt-2">
+          <div class="store-row">
+            <span class="store-label sr-only">Fecha programada</span>
+            <span class="store-value cifra fila mini">
+              @if (diaRelativo(evento); as dia) {
+              <span class="badge" [class.badge-success]="dia === 'Hoy'"><ion-icon name="calendar-outline"></ion-icon>{{ dia }}</span>
+              }
+              {{ evento.fechaProgramada }}
+              @if (esVencido(evento)) {
+              <span class="vencido"> · Vencido</span>
+              }
+            </span>
+          </div>
+          <div class="store-row">
+            <span class="store-label sr-only">Estado</span>
+            <span class="fila">
+              <span class="badge" [class.badge-error]="esCerrado(evento)">{{ estadoEfectivoLabel(evento) }}</span>
+              @if (esCerrado(evento)) {
+              <span class="badge badge-error">No disponible</span>
+              }
+            </span>
+          </div>
         </div>
       </div>
       }
     </div>
     }
 
-    <!--
-      "Iniciar conteo" sólo cuando hay algo que contar hoy. Sin trabajo del día
-      el bloque de arriba ya explica la situación y ofrece Actualizar; agregar
-      acá un botón gris sería una segunda acción muerta debajo del mensaje.
-
-      La espera post-conteo NO tiene su propio bloque: un evento en análisis no
-      es ABIERTO, así que no entra en eventosVisibles y cae en sinTrabajoHoy.
-      Tenerlo aparte hacía que las dos versiones del mismo estado se dibujaran
-      juntas, con dos tarjetas y dos botones que hacían lo mismo.
-    -->
-    @if (!sinTrabajoHoy()) {
-    <ion-button expand="block" class="btn-primary mt-6" [disabled]="!selectedEvent() || eventsLoading() || esCerrado(selectedEvent()!)"
-      (click)="continue()">
-      Iniciar conteo
-    </ion-button>
-    }
-
     @if (eventosFinalizados().length > 0) {
-    <p class="section-label mt-8">Conteos realizados</p>
-    <div class="flex flex-col gap-2.5">
+    <p class="section-label">Conteos realizados</p>
+    <div class="flex flex-col gap-2 escalonado">
       @for (item of finalizadosPaginados(); track item.evento.id) {
       <div class="card">
         <!--
@@ -358,33 +290,24 @@
           distintivo que la tarjeta de la jornada: con hoy y la próxima jornada
           finalizadas, el nombre solo no dice cuál es cuál.
         -->
-        <div class="flex items-center justify-between gap-3 mb-3">
-          <div class="flex flex-col min-w-0">
-            <span class="text-sm font-bold truncate" style="color: var(--app-text);">{{ item.evento.nombre }}</span>
-          </div>
-          <span class="badge shrink-0" [class.badge-success]="diaRelativo(item.evento) === 'Hoy'">{{ diaRelativo(item.evento) }}</span>
+        <div class="fila entre">
+          <span class="titulo-tarjeta crece truncate">{{ item.evento.nombre }}</span>
+          <span class="badge" [class.badge-success]="diaRelativo(item.evento) === 'Hoy'">{{ diaRelativo(item.evento) }}</span>
         </div>
-        <div class="h-px mb-3" style="background: var(--app-border);"></div>
-        <div class="grid grid-cols-2 gap-x-4 gap-y-1.5">
-          <div class="flex items-center justify-between">
-            <span class="text-[12px]" style="color: var(--app-text-muted);">Ronda</span>
-            <span class="text-[13px] font-semibold num" style="color: var(--app-text);">{{ item.resumen.iteracion }}</span>
-          </div>
-          <div class="flex items-center justify-between">
-            <span class="text-[12px]" style="color: var(--app-text-muted);">Tags finalizados</span>
-            <span class="text-[13px] font-semibold num" style="color: var(--app-text);">{{ item.resumen.tagsFinalizados }}</span>
-          </div>
-          <div class="flex items-center justify-between">
-            <span class="text-[12px]" style="color: var(--app-text-muted);">SKUs contados</span>
-            <span class="text-[13px] font-semibold num" style="color: var(--app-success);">{{ item.resumen.contados }}</span>
-          </div>
+        <div class="separador"></div>
+        <div class="metricas">
+          <div class="metrica"><span>Tags finalizados</span><b>{{ item.resumen.tagsFinalizados }}</b></div>
+          <div class="metrica"><span>SKUs contados</span><b>{{ item.resumen.contados }}</b></div>
+          @if (item.resumen.iteracion > 1) {
+          <div class="metrica"><span>Ronda</span><b>{{ item.resumen.iteracion }}</b></div>
+          }
         </div>
       </div>
       }
     </div>
 
     @if (hayMasFinalizados()) {
-    <ion-button expand="block" fill="clear" class="mt-2" (click)="verMasFinalizados()">
+    <ion-button expand="block" fill="clear" class="btn-ghost" (click)="verMasFinalizados()">
       Ver más
       <ion-icon slot="end" name="chevron-down-outline"></ion-icon>
     </ion-button>
@@ -394,3 +317,30 @@
 
   </div>
 </ion-content>
+
+<!--
+  La acción principal, fija abajo. Sin trabajo del día es "Actualizar": el
+  operador sin nada asignado no tiene otra forma de consultar sin cerrar
+  sesión. Con trabajo es "Iniciar conteo"; la espera post-conteo no tiene
+  estado propio porque un evento en análisis cae en sinTrabajoHoy.
+-->
+<ion-footer class="pie">
+  @if (sinTrabajoHoy()) {
+  <ion-button expand="block" class="btn-primary btn-grande" [disabled]="buscandoConteo()"
+    (click)="buscarNuevoConteo()">
+    @if (buscandoConteo()) {
+    <ion-spinner name="crescent" slot="start" color="light"></ion-spinner>
+    Actualizando…
+    } @else {
+    <ion-icon slot="start" name="sync-outline"></ion-icon>
+    Actualizar
+    }
+  </ion-button>
+  } @else {
+  <ion-button expand="block" class="btn-primary btn-grande" [disabled]="!selectedEvent() || eventsLoading() || esCerrado(selectedEvent()!)"
+    (click)="continue()">
+    Iniciar conteo
+    <ion-icon slot="end" name="arrow-forward-outline"></ion-icon>
+  </ion-button>
+  }
+</ion-footer>

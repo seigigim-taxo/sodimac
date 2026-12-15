@@ -1,115 +1,160 @@
 /* ===================================================================
    Theme System — Sodimac PDA App
-   Light theme (default) + Dark theme via .dark class on ion-app
+   Dark theme by default (.dark class on <html>), light theme optional
    All text colors verified WCAG AA (≥4.5:1 normal, ≥3:1 large/UI)
    =================================================================== */
 
-/* ---------- LIGHT THEME (default) ---------- */
-:root,
-:root:not(.dark) {
-  /* Backgrounds */
-  --app-bg-start: #fafafa;
-  --app-bg-mid: #f5f3f0;
-  --app-bg-end: #ece8e3;
-  --app-bg-gradient: linear-gradient(135deg, var(--app-bg-start) 0%, var(--app-bg-mid) 40%, var(--app-bg-end) 100%);
-
-  /* Surfaces */
-  --app-surface: #ffffff;
-  --app-surface-hover: #f5f3f0;
-  --app-border: rgba(27, 31, 36, 0.12);
-  --app-border-strong: rgba(27, 31, 36, 0.28);
-  --app-border-focus: #E6126A;
-
-  /* Input placeholder — opaque for shadow DOM compatibility */
-  --app-placeholder: #6b7280; /* 4.6:1 on #ffffff */
-
-  /* Brand / CTA — fucsia con acento magenta (mismo par en ambos temas) */
-  --app-primary: #E6126A;
-  --app-primary-hover: #C90E5B;
-  --app-primary-active: #AD0C4C;
-  --app-secondary: #BF24A0;
-  --app-accent: #3F2087;
-  --app-info: #35BEE8;
-  --app-cta-gradient: linear-gradient(135deg, #E6126A 0%, #BF24A0 100%);
-  --app-cta-gradient-hover: linear-gradient(135deg, #C90E5B 0%, #A81E8A 100%);
-  --app-cta-gradient-active: linear-gradient(135deg, #AD0C4C 0%, #8E1972 100%);
+/* ---------- TOKENS COMUNES (radios y movimiento) ---------- */
+:root {
+  --radio-hoja: 28px;
+  --radio-tarjeta: 20px;
+  --radio-control: 12px;
+  --radio-item: 8px;
+  --radio-chip: 6px;
 
   /*
-   * Barra de navegación: fucsia de marca con una caída leve al mismo fucsia un
-   * punto más oscuro. Los hex van explícitos y no con --app-primary-hover
-   * porque ese token es MÁS CLARO en el tema oscuro (#F0378E), y el degradado
-   * se invertiría; la barra debe verse igual en los dos temas.
+   * Movimiento: los mismos valores que la app del analista. Ninguna animación
+   * de interfaz pasa de 200 ms; las hojas son la excepción (<= 360 ms). Los dos
+   * periodos largos solo valen para los bucles de carga.
    */
-  --app-navbar-gradient: linear-gradient(90deg, #E6126A 0%, #C90E5B 100%);
-
-  /* Text — all ≥4.5:1 on #ffffff surface */
-  --app-text: #1B1F24;               /* 15.9:1 */
-  --app-text-secondary: rgba(27, 31, 36, 0.80); /* 8.1:1 */
-  --app-text-muted: rgba(27, 31, 36, 0.65);     /* 5.5:1 */
-
-  /* Semantic — all ≥4.5:1 on respective surfaces */
-  --app-success: #059669;
-  --app-success-bg: rgba(5, 150, 105, 0.10);
-  --app-success-border: rgba(5, 150, 105, 0.25);
-  --app-warning: #b45309;
-  --app-warning-bg: rgba(180, 83, 9, 0.10);
-  --app-warning-border: rgba(180, 83, 9, 0.25);
-  --app-error: #dc2626;
-  --app-error-text: #b91c1c;         /* 5.2:1 on error surface */
-  --app-error-surface: rgba(220, 38, 38, 0.10);
-  --app-error-border: rgba(220, 38, 38, 0.25);
-  --app-focus-ring: rgba(230, 18, 106, 0.28);
-
-  /* Menu — all ≥4.5:1 on morado oscuro */
-  --app-menu-bg: #3F2087;
-  --app-menu-text: #ffffff;          /* 11.1:1 */
-  --app-menu-text-muted: rgba(255, 255, 255, 0.65); /* 7.2:1 */
-  --app-menu-border: rgba(255, 255, 255, 0.12);
+  --motion-fast: 120ms;
+  --motion-base: 160ms;
+  --motion-slow: 200ms;
+  --motion-salida: 80ms;
+  --motion-escalon: 24ms;
+  --motion-ambiente: 1400ms;
+  --motion-giro: 900ms;
+  --motion-hoja: 340ms;
+  --motion-hoja-sale: 260ms;
+  --motion-shift: 8px;
+  --motion-shift-hoja: 100%;
+  --motion-press-scale: 0.98;
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-hoja: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-linear: linear;
 }
 
-/* ---------- DARK THEME ---------- */
-:root.dark {
-  /* Backgrounds — morado profundo en vez de negro neutro */
-  --app-bg-start: #170D2B;
-  --app-bg-mid: #201138;
-  --app-bg-end: #140A24;
-  --app-bg-gradient: linear-gradient(135deg, var(--app-bg-start) 0%, var(--app-bg-mid) 40%, var(--app-bg-end) 100%);
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 1ms;
+    --motion-base: 1ms;
+    --motion-slow: 1ms;
+    --motion-salida: 1ms;
+    --motion-hoja: 1ms;
+    --motion-hoja-sale: 1ms;
+    --motion-escalon: 0ms;
+    --motion-shift: 0px;
+    --motion-shift-hoja: 0px;
+    --motion-press-scale: 1;
+  }
+}
 
-  /* Surfaces */
-  --app-surface: #241A3D;
-  --app-surface-hover: #2E2150;
-  --app-border: rgba(255, 255, 255, 0.10);
-  --app-border-strong: rgba(255, 255, 255, 0.28);
-  --app-border-focus: #F0378E;
+/* ---------- LIGHT THEME ---------- */
+:root,
+:root:not(.dark) {
+  --app-bg-start: #fbfaff;
+  --app-bg-mid: #f3effd;
+  --app-bg-end: #ebe5fb;
+  --app-bg-glow-top: rgba(230, 18, 106, 0.14);
+  --app-bg-glow-bottom: rgba(139, 108, 230, 0.26);
+  --app-bg-gradient:
+    radial-gradient(90% 55% at 0% 0%, var(--app-bg-glow-top), transparent 70%),
+    radial-gradient(100% 90% at 100% 42%, var(--app-bg-glow-bottom), transparent 72%),
+    linear-gradient(160deg, var(--app-bg-start) 0%, var(--app-bg-mid) 55%, var(--app-bg-end) 100%);
+  --app-header-gradient: linear-gradient(100deg, #f9d3e6, #f4f0ff 48%, #d6c8f9);
+  --app-hoja-gradient:
+    radial-gradient(95% 62% at 0% 0%, rgba(230, 18, 106, 0.2), transparent 70%),
+    radial-gradient(100% 90% at 100% 42%, rgba(139, 108, 230, 0.34), transparent 72%),
+    linear-gradient(160deg, #ffffff 0%, #f6f2ff 55%, #e8dffc 100%);
 
-  /* Input placeholder — opaque for shadow DOM compatibility */
-  --app-placeholder: #B8AFCB; /* 7.1:1 on #241A3D */
+  --app-surface: #ffffff;
+  --app-surface-2: #f6f4fb;
+  --app-surface-hover: #f6f4fb;
+  --app-tarjeta-fondo: linear-gradient(180deg, #ffffff 0%, #fdfcff 100%);
+  --app-tarjeta-borde: rgba(63, 32, 135, 0.1);
+  --app-sombra-tarjeta: 0 1px 2px rgba(40, 20, 80, 0.05), 0 6px 16px -12px rgba(63, 32, 135, 0.18);
+  --app-sombra-final: rgba(52, 28, 100, 0.18);
+  --app-sombra-hoja: 0 -16px 48px -20px rgba(0, 0, 0, 0.5);
+  --app-sombra-accion: 0 8px 20px -10px rgba(230, 18, 106, 0.7);
+  --app-border: rgba(27, 31, 36, 0.1);
+  --app-border-strong: rgba(27, 31, 36, 0.26);
+  --app-border-focus: #E6126A;
+  --app-placeholder: #5b6270;
 
-  /* Brand / CTA */
-  --app-primary: #E6126A;
-  --app-primary-hover: #F0378E;
+  --app-primary: #D9105F;
+  --app-primary-hover: #C90E5B;
   --app-primary-active: #AD0C4C;
+  --app-primary-soft: rgba(230, 18, 106, 0.09);
+  --app-primary-text: #A80B4C;
+  --app-title: #3F2087;
+  --app-secondary: #BF24A0;
+  --app-accent: #3F2087;
+
+  --app-text: #1B1F24;
+  --app-text-secondary: rgba(27, 31, 36, 0.8);
+  --app-text-muted: rgba(27, 31, 36, 0.74);
+  --app-sobre-tinte: #ffffff;
+
+  --app-success: #036c4e;
+  --app-success-bg: rgba(4, 120, 87, 0.1);
+  --app-success-border: rgba(4, 120, 87, 0.25);
+  --app-warning: #8f4506;
+  --app-warning-bg: rgba(180, 83, 9, 0.1);
+  --app-warning-border: rgba(180, 83, 9, 0.25);
+  --app-error: #c81e1e;
+  --app-error-text: #a91b1b;
+  --app-error-surface: rgba(220, 38, 38, 0.1);
+  --app-error-border: rgba(220, 38, 38, 0.25);
+  --app-boton-error: #c81e1e;
+  --app-focus-ring: rgba(230, 18, 106, 0.28);
+}
+
+/* ---------- DARK THEME (por defecto; .tema-oscuro lo fuerza en el ingreso) ---------- */
+:root.dark,
+.tema-oscuro {
+  --app-bg-start: #160c2a;
+  --app-bg-mid: #1a0f33;
+  --app-bg-end: #0f0820;
+  --app-bg-glow-top: rgba(230, 18, 106, 0.18);
+  --app-bg-glow-bottom: rgba(90, 60, 200, 0.24);
+  --app-bg-gradient:
+    radial-gradient(90% 55% at 100% 0%, var(--app-bg-glow-top), transparent 70%),
+    radial-gradient(85% 60% at 0% 100%, var(--app-bg-glow-bottom), transparent 70%),
+    linear-gradient(160deg, var(--app-bg-start) 0%, var(--app-bg-mid) 55%, var(--app-bg-end) 100%);
+  --app-header-gradient: linear-gradient(100deg, #2c1d52, #291a46 48%, #591649);
+  --app-hoja-gradient:
+    radial-gradient(95% 62% at 100% 0%, rgba(230, 18, 106, 0.3), transparent 70%),
+    radial-gradient(90% 70% at 0% 100%, rgba(90, 60, 200, 0.42), transparent 70%),
+    linear-gradient(160deg, #2c1f4e 0%, #261a44 55%, #1a1031 100%);
+
+  --app-surface: #241A3D;
+  --app-surface-2: #2C2149;
+  --app-surface-hover: #2C2149;
+  --app-tarjeta-fondo: linear-gradient(180deg, #261c40 0%, #231a3c 100%);
+  --app-tarjeta-borde: rgba(185, 164, 255, 0.12);
+  --app-sombra-tarjeta: inset 0 1px 0 rgba(255, 255, 255, 0.03), 0 1px 2px rgba(0, 0, 0, 0.22), 0 6px 16px -12px rgba(0, 0, 0, 0.5);
+  --app-sombra-final: rgba(0, 0, 0, 0.55);
+  --app-border: rgba(255, 255, 255, 0.09);
+  --app-border-strong: rgba(255, 255, 255, 0.24);
+  --app-border-focus: #F0378E;
+  --app-placeholder: #B8AFCB;
+
+  --app-primary: #E6126A;
+  --app-primary-hover: #D9105F;
+  --app-primary-active: #AD0C4C;
+  --app-primary-soft: rgba(240, 55, 142, 0.16);
+  --app-primary-text: #FF8CC0;
+  --app-title: #B9A4FF;
   --app-secondary: #D946A8;
   --app-accent: #35BEE8;
-  --app-info: #35BEE8;
-  --app-cta-gradient: linear-gradient(135deg, #E6126A 0%, #BF24A0 100%);
-  --app-cta-gradient-hover: linear-gradient(135deg, #F0378E 0%, #CF3AAE 100%);
-  --app-cta-gradient-active: linear-gradient(135deg, #AD0C4C 0%, #8E1972 100%);
 
-  /*
-   * Barra de navegación: fucsia de marca con una caída leve al mismo fucsia un
-   * punto más oscuro. Los hex van explícitos y no con --app-primary-hover
-   * porque ese token es MÁS CLARO en el tema oscuro (#F0378E), y el degradado
-   * se invertiría; la barra debe verse igual en los dos temas.
-   */
-  --app-navbar-gradient: linear-gradient(90deg, #E6126A 0%, #C90E5B 100%);
+  --app-text: #ffffff;
+  --app-text-secondary: rgba(255, 255, 255, 0.8);
+  --app-text-muted: rgba(255, 255, 255, 0.68);
+  --app-sobre-tinte: #10081f;
 
-  /* Text — all ≥4.5:1 on #241A3D surface */
-  --app-text: #ffffff;               /* 15.5:1 */
-  --app-text-secondary: rgba(255, 255, 255, 0.80); /* 9.4:1 */
-  --app-text-muted: rgba(255, 255, 255, 0.65);     /* 7.1:1 */
-
-  /* Semantic — all ≥4.5:1 on respective surfaces */
   --app-success: #34D399;
   --app-success-bg: rgba(52, 211, 153, 0.12);
   --app-success-border: rgba(52, 211, 153, 0.28);
@@ -117,16 +162,11 @@
   --app-warning-bg: rgba(251, 191, 36, 0.12);
   --app-warning-border: rgba(251, 191, 36, 0.28);
   --app-error: #F87171;
-  --app-error-text: #FECACA;         /* 11.0:1 on error surface */
-  --app-error-surface: rgba(248, 113, 113, 0.12);
-  --app-error-border: rgba(248, 113, 113, 0.28);
+  --app-error-text: #FECACA;
+  --app-error-surface: rgba(248, 113, 113, 0.14);
+  --app-error-border: rgba(248, 113, 113, 0.3);
+  --app-boton-error: #b91c1c;
   --app-focus-ring: rgba(230, 18, 106, 0.35);
-
-  /* Menu — el fondo del menú siempre es el morado más oscuro, en ambos temas */
-  --app-menu-bg: #140A24;
-  --app-menu-text: #ffffff;          /* 17.9:1 */
-  --app-menu-text-muted: rgba(255, 255, 255, 0.65); /* 8.0:1 */
-  --app-menu-border: rgba(255, 255, 255, 0.10);
 }
 
 /* ---------- IONIC OVERRIDES ---------- */

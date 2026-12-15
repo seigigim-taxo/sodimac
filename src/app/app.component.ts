@@ -1,27 +1,9 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { Location } from '@angular/common';
 import { NavigationEnd, Router } from '@angular/router';
-import { AlertController, MenuController, ModalController, ToastController } from '@ionic/angular/standalone';
-import {
-  IonApp,
-  IonRouterOutlet,
-  IonMenu,
-  IonMenuToggle,
-  IonList,
-  IonItem,
-  IonLabel,
-  IonIcon,
-  IonButton,
-  IonButtons,
-  IonHeader,
-  IonToolbar,
-  IonTitle,
-  IonContent,
-  IonSpinner,
-  IonBadge,
-} from '@ionic/angular/standalone';
+import { AlertController, ModalController, ToastController } from '@ionic/angular/standalone';
+import { IonApp, IonRouterOutlet, IonModal, IonIcon, IonSpinner } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
-import { arrowBackOutline, logOutOutline, sunnyOutline, moonOutline, listOutline, homeOutline, cloudUploadOutline, cloudOfflineOutline, statsChartOutline, syncOutline, paperPlaneOutline, saveOutline, cloudDownloadOutline, refreshOutline, calculatorOutline, bugOutline, alertCircleOutline } from 'ionicons/icons';
+import { logOutOutline, sunnyOutline, moonOutline, listOutline, homeOutline, cloudUploadOutline, cloudOfflineOutline, statsChartOutline, syncOutline, paperPlaneOutline, saveOutline, cloudDownloadOutline, refreshOutline, calculatorOutline, bugOutline, alertCircleOutline } from 'ionicons/icons';
 import { AuthFacade } from './state/auth/auth.facade';
 import { SesionTrabajoFacade } from './state/sesion-trabajo/sesion-trabajo.facade';
 import { ThemeFacade } from './state/theme/theme.facade';
@@ -37,7 +19,8 @@ import { ErrorReportService } from './core/error-report/error-report.service';
 import { ReportSyncService } from './core/error-report/report-sync.service';
 import { formatRutDisplay } from './shared/utils/rut.utils';
 import { APP_VERSION } from './core/version';
-import { App } from '@capacitor/app';
+import { MenuService } from './shared/services/menu.service';
+import { hojaEntra, hojaSale } from './core/movimiento/animacion-hoja';
 import { OfertaActualizacionService } from './shared/services/oferta-actualizacion.service';
 import { ActualizarMuestraService } from './shared/services/actualizar-muestra.service';
 
@@ -47,20 +30,9 @@ import { ActualizarMuestraService } from './shared/services/actualizar-muestra.s
   imports: [
     IonApp,
     IonRouterOutlet,
-    IonMenu,
-    IonMenuToggle,
-    IonList,
-    IonItem,
-    IonLabel,
+    IonModal,
     IonIcon,
-    IonButton,
-    IonButtons,
-    IonHeader,
-    IonToolbar,
-    IonTitle,
-    IonContent,
     IonSpinner,
-    IonBadge,
     BotonBuscadorComponent,
     BotonCalculadoraComponent,
   ],
@@ -79,9 +51,10 @@ export class AppComponent {
   private calculadora = inject(CalculadoraService);
   private toastController = inject(ToastController);
   private modalCtrl   = inject(ModalController);
-  private menuCtrl    = inject(MenuController);
+  readonly menu = inject(MenuService);
+  readonly hojaEntra = hojaEntra;
+  readonly hojaSale = hojaSale;
   private router   = inject(Router);
-  private location = inject(Location);
   private reportService = inject(ErrorReportService);
   private reportSync = inject(ReportSyncService);
 
@@ -107,7 +80,7 @@ export class AppComponent {
 
   constructor() {
     addIcons({
-      arrowBackOutline, logOutOutline, sunnyOutline, moonOutline, listOutline,
+      logOutOutline, sunnyOutline, moonOutline, listOutline,
       homeOutline, cloudUploadOutline, cloudOfflineOutline, statsChartOutline, syncOutline,
       paperPlaneOutline, saveOutline,
       cloudDownloadOutline, refreshOutline, calculatorOutline, bugOutline, alertCircleOutline,
@@ -123,10 +96,6 @@ export class AppComponent {
 
     // Reintenta solo los envíos que no salieron (ver ReintentoAutomaticoService).
     this.reintentoAutomatico.iniciar();
-  }
-
-  goBack(): void {
-    this.location.back();
   }
 
   goHome(): void {
@@ -146,17 +115,18 @@ export class AppComponent {
   }
 
   /*
-   * Ítem del menú lateral: abre el mismo diálogo que antes ofrecía el FAB
-   * flotante. ion-menu-toggle cierra el menú apenas se toca, pero con
-   * animación — si el modal captura la pantalla en ese instante, la captura
-   * sale tapada por el menú. Se espera el cierre real y un respiro corto
-   * para que el backdrop termine de desaparecer.
+   * Opción del menú: abre el diálogo de reporte. Se espera a que la hoja del
+   * menú termine de bajar antes de abrirlo, para que la captura de pantalla
+   * no salga tapada.
    */
   async reportarErrorMenu(): Promise<void> {
-    await this.menuCtrl.close();
+    this.menu.cerrar();
     await new Promise((resolve) => setTimeout(resolve, 400));
     const modal = await this.modalCtrl.create({
       component: ErrorReportDialogComponent,
+      cssClass: 'hoja-modal',
+      enterAnimation: hojaEntra,
+      leaveAnimation: hojaSale,
     });
     await modal.present();
   }

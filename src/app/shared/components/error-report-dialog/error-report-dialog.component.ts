@@ -2,10 +2,10 @@ import { Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import {
-  IonHeader, IonToolbar, IonTitle, IonButtons, IonButton,
-  IonContent, IonText, IonSpinner, IonItem, IonLabel,
-  IonTextarea, IonFooter, IonIcon, ModalController, ToastController
+  IonButton, IonSpinner, IonTextarea, IonIcon, ModalController, ToastController
 } from '@ionic/angular/standalone';
+import { addIcons } from 'ionicons';
+import { camera, cameraReverse } from 'ionicons/icons';
 import { ErrorReportService } from '../../../core/error-report/error-report.service';
 import { Filesystem, Directory } from '@capacitor/filesystem';
 
@@ -14,90 +14,73 @@ import { Filesystem, Directory } from '@capacitor/filesystem';
   standalone: true,
   imports: [
     CommonModule, FormsModule,
-    IonHeader, IonToolbar, IonTitle, IonButtons, IonButton,
-    IonContent, IonText, IonSpinner, IonItem, IonLabel,
-    IonTextarea, IonFooter, IonIcon,
+    IonButton, IonSpinner, IonTextarea, IonIcon,
   ],
   styles: `
-    .screenshot-status {
+    .captura {
       display: flex;
       align-items: center;
-      gap: 8px;
-      padding: 12px;
-      margin-bottom: 16px;
-      background: var(--ion-color-light);
-      border-radius: 8px;
+      gap: 10px;
+      min-height: 48px;
+      padding: 10px 14px;
+      border: 1px solid var(--app-border);
+      border-radius: var(--radio-control);
+      background: var(--app-surface);
       font-size: 14px;
-      color: var(--ion-color-medium);
+      color: var(--app-text-secondary);
     }
-    .screenshot-status.error {
-      background: var(--ion-color-danger-tint);
-      color: var(--ion-color-danger);
+    .captura.error {
+      background: var(--app-error-surface);
+      border-color: var(--app-error-border);
+      color: var(--app-error-text);
     }
-    .screenshot-status ion-icon {
+    .captura ion-icon,
+    .captura ion-spinner {
+      flex: none;
+      width: 20px;
+      height: 20px;
       font-size: 20px;
-    }
-    ion-item {
-      --padding-start: 0;
-      --inner-padding-end: 0;
-    }
-    ion-textarea {
-      margin-top: 8px;
     }
   `,
   template: `
-    <ion-header>
-      <ion-toolbar color="primary">
-        <ion-title>Reportar error</ion-title>
-        <ion-buttons slot="end">
-          <ion-button (click)="dismiss()">Cancelar</ion-button>
-        </ion-buttons>
-      </ion-toolbar>
-    </ion-header>
+    <div class="hoja">
+      <span class="asa" aria-hidden="true"></span>
+      <h2 class="hoja-titulo">Reportar error</h2>
 
-    <ion-content class="ion-padding">
-      <div class="screenshot-status error" *ngIf="screenshotError">
-        <ion-icon name="camera-reverse" color="danger"></ion-icon>
+      <div class="captura error" *ngIf="screenshotError">
+        <ion-icon name="camera-reverse"></ion-icon>
         <span>{{ screenshotError }}</span>
       </div>
 
-      <div class="screenshot-status" *ngIf="!loading && !screenshotError">
-        <ion-icon name="camera" color="success" *ngIf="screenshotFilename"></ion-icon>
-        <ion-icon name="camera-reverse" color="medium" *ngIf="!screenshotFilename"></ion-icon>
+      <div class="captura" *ngIf="!loading && !screenshotError">
+        <ion-icon [name]="screenshotFilename ? 'camera' : 'camera-reverse'"></ion-icon>
         <span>{{ screenshotFilename ? 'Captura adjunta' : 'Sin captura' }}</span>
       </div>
 
-      <ion-text color="medium" class="ion-text-center" *ngIf="loading">
+      <div class="captura" *ngIf="loading">
         <ion-spinner name="crescent"></ion-spinner>
-        <p>Capturando pantalla...</p>
-      </ion-text>
+        <span>Capturando pantalla...</span>
+      </div>
 
-      <ion-item>
-        <ion-label position="floating">Describe qué pasó *</ion-label>
+      <div>
+        <p class="field-label">Describe qué pasó *</p>
         <ion-textarea
+          class="input-base"
           [(ngModel)]="descripcion"
-          rows="4"
+          rows="3"
+          aria-label="Describe qué pasó"
           placeholder="¿Qué estabas haciendo? ¿Qué error viste?"
         ></ion-textarea>
-      </ion-item>
-    </ion-content>
+      </div>
 
-    <ion-footer>
-      <ion-toolbar>
-        <ion-buttons slot="end">
-          <ion-button (click)="dismiss()">Cancelar</ion-button>
-          <ion-button
-            expand="block"
-            color="primary"
-            [disabled]="!descripcion.trim() || sending"
-            (click)="send()"
-          >
-            <ion-spinner name="crescent" *ngIf="sending"></ion-spinner>
-            {{ sending ? 'Enviando...' : 'Enviar reporte' }}
-          </ion-button>
-        </ion-buttons>
-      </ion-toolbar>
-    </ion-footer>
+      <div class="botones">
+        <ion-button class="btn-outline" (click)="dismiss()">Cancelar</ion-button>
+        <ion-button class="btn-primary" [disabled]="!descripcion.trim() || sending" (click)="send()">
+          <ion-spinner name="crescent" slot="start" *ngIf="sending"></ion-spinner>
+          {{ sending ? 'Enviando...' : 'Enviar reporte' }}
+        </ion-button>
+      </div>
+    </div>
   `,
 })
 export class ErrorReportDialogComponent implements OnInit {
@@ -111,6 +94,10 @@ export class ErrorReportDialogComponent implements OnInit {
   loading = true;
   sending = false;
   screenshotError = '';
+
+  constructor() {
+    addIcons({ camera, cameraReverse });
+  }
 
   async ngOnInit() {
     try {

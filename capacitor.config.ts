@@ -10,10 +10,12 @@ const config: CapacitorConfig = {
    */
   appName: 'Sodimac',
   webDir: 'www',
+  /* Fondo de la vista web mientras no pinta: el mismo color con el que parte la bienvenida. */
+  android: { backgroundColor: '#bf24a0' },
   plugins: {
     StatusBar: {
-      style: 'LIGHT',
-      backgroundColor: '#ffffff',
+      style: 'DARK',
+      backgroundColor: '#291a46',
     },
   },
   server: {

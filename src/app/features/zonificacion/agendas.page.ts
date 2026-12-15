@@ -1,15 +1,17 @@
 import { Component, computed, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { ViewWillEnter } from '@ionic/angular';
-import { IonBackButton, IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonProgressBar, IonSkeletonText, IonSpinner, IonTitle, IonToolbar } from '@ionic/angular/standalone';
+import { IonButton, IonContent, IonHeader, IonIcon, IonProgressBar, IonSpinner } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 import { alertCircleOutline, chevronForwardOutline, cloudOfflineOutline, informationCircleOutline, lockClosedOutline, refreshOutline } from 'ionicons/icons';
 import { AgendaDeLista } from '../../domain/zonificacion/models/estado-agenda.model';
 import { ETIQUETA_ESTADO_VISUAL, EstadoVisual, TONO_ESTADO_VISUAL, TonoEstado, estadoVisualDeLista } from '../../domain/zonificacion/utils/estado-visual.utils';
-import { NetworkService } from '../../shared/services/network.service';
 import { senalLentitud } from './lentitud';
 import { etiquetaDia } from '../../shared/utils/fecha.utils';
 import { ZonificacionFacade } from '../../state/zonificacion/zonificacion.facade';
+import { BarraSuperiorComponent } from '../../shared/components/barra-superior/barra-superior.component';
+import { SombraFinalDirective } from '../../shared/directives/sombra-final.directive';
+import { crearDespliegue } from '../../shared/utils/despliegue.utils';
 
 /* Una agenda de la lista, ya lista para mostrar. */
 export interface FilaAgenda {
@@ -57,14 +59,12 @@ export function filaDeAgenda(a: AgendaDeLista, hoy: string): FilaAgenda {
   selector: 'app-zonificacion-agendas',
   templateUrl: './agendas.page.html',
   standalone: true,
-  imports: [IonBackButton, IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonProgressBar, IonSkeletonText, IonSpinner, IonTitle, IonToolbar],
+  imports: [IonButton, IonContent, IonHeader, IonIcon, IonProgressBar, IonSpinner, BarraSuperiorComponent, SombraFinalDirective],
 })
 export class ZonificacionAgendasPage implements ViewWillEnter {
   private router = inject(Router);
   private facade = inject(ZonificacionFacade);
-  private network = inject(NetworkService);
 
-  isOnline = this.network.isOnline;
   cargando = this.facade.cargandoAgendas;
   cargadas = this.facade.agendas;
 
@@ -72,6 +72,8 @@ export class ZonificacionAgendasPage implements ViewWillEnter {
     const lista = this.cargadas()?.lista;
     return lista ? lista.agendas.map((a) => filaDeAgenda(a, lista.hoy)) : [];
   });
+  /* Cascada solo la primera vez que aparece la lista. */
+  despliegue = crearDespliegue(this.filas);
 
   /* La primera vez, sin nada que mostrar todavía: esqueleto. Con algo en pantalla solo se actualiza por debajo. */
   primeraCarga = computed(() => this.cargando() && this.filas().length === 0);

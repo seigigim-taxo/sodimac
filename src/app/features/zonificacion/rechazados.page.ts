@@ -1,12 +1,14 @@
 import { Component, computed, inject } from '@angular/core';
 import { ViewWillEnter } from '@ionic/angular';
-import { IonBackButton, IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonTitle, IonToolbar } from '@ionic/angular/standalone';
+import { IonButton, IonContent, IonFooter, IonHeader, IonIcon } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 import { checkmarkCircleOutline, informationCircleOutline } from 'ionicons/icons';
 import { RechazoZonificacion } from '../../application/zonificacion/listar-rechazadas-zonificacion.use-case';
-import { NetworkService } from '../../shared/services/network.service';
 import { etiquetaDia } from '../../shared/utils/fecha.utils';
 import { ZonificacionFacade } from '../../state/zonificacion/zonificacion.facade';
+import { BarraSuperiorComponent } from '../../shared/components/barra-superior/barra-superior.component';
+import { SombraFinalDirective } from '../../shared/directives/sombra-final.directive';
+import { crearDespliegue } from '../../shared/utils/despliegue.utils';
 
 /* Un envío rechazado, ya listo para mostrar. */
 export interface FilaRechazada extends RechazoZonificacion {
@@ -31,17 +33,16 @@ export function cuandoSeHizo(fechaHoraLocal: string, hoy?: string): string {
   selector: 'app-zonificacion-rechazados',
   templateUrl: './rechazados.page.html',
   standalone: true,
-  imports: [IonBackButton, IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonTitle, IonToolbar],
+  imports: [IonButton, IonContent, IonHeader, IonIcon, IonFooter, BarraSuperiorComponent, SombraFinalDirective],
 })
 export class ZonificacionRechazadosPage implements ViewWillEnter {
   private facade = inject(ZonificacionFacade);
-  private network = inject(NetworkService);
-
-  isOnline = this.network.isOnline;
 
   filas = computed<FilaRechazada[]>(() =>
     this.facade.rechazos().map((r) => ({ ...r, subtitulo: `Agenda ${r.numeroAgenda} · ${cuandoSeHizo(r.fechaHoraLocal)}` })),
   );
+  /* Cascada solo la primera vez que aparece la lista. */
+  despliegue = crearDespliegue(this.filas);
 
   constructor() {
     addIcons({ checkmarkCircleOutline, informationCircleOutline });

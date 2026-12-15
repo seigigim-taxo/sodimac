@@ -1,61 +1,33 @@
 <ion-header>
-  <ion-toolbar>
-    <ion-buttons slot="start">
-      <ion-back-button defaultHref="/home"></ion-back-button>
-      @if (isOnline()) {
-        <span class="conexion-indicator" style="color: var(--app-success);">● En línea</span>
-      } @else {
-        <span class="conexion-indicator" style="color: var(--app-danger, #ef4444);">● Sin conexión</span>
-      }
-    </ion-buttons>
-    <ion-title>
-      <app-header-status />
-    </ion-title>
-    <ion-buttons slot="end">
-      <ion-button (click)="abrirBuscador()" aria-label="Buscar SKU">
-        <ion-icon slot="icon-only" name="search-outline"></ion-icon>
-      </ion-button>
-      <ion-menu-button></ion-menu-button>
-    </ion-buttons>
-  </ion-toolbar>
+  <app-barra-superior titulo="Resumen de conteos" [contexto]="currentEvent()?.nombre ?? null" volver="/home"
+    [conBuscador]="true" [conMenu]="true" (buscar)="abrirBuscador()"></app-barra-superior>
 </ion-header>
 
-<ion-content style="--background: var(--app-bg-gradient);">
-  <div class="page-inner py-6">
-
-    <h2 class="page-title mb-6">Resumen de conteos</h2>
+<ion-content appSombraFinal>
+  <div class="page-inner">
 
     <!-- ===== CONTEO (real): resumen por ubicación desde sod_conteo ===== -->
 
     @if (resumenesEvento().length === 0) {
-    <div class="error-pill">
-      <ion-icon name="alert-circle-outline"></ion-icon>
-      <span>Aún no has finalizado ningún TAG en este evento</span>
+    <div class="vacio-estado anim-entrada">
+      <div class="redondo"><ion-icon name="alert-circle-outline"></ion-icon></div>
+      <b>Aún no has finalizado ningún TAG en este evento</b>
     </div>
     } @else {
 
     @if (resumenAvanceGlobal(); as avance) {
     <p class="section-label">Resumen de avance</p>
-    <div class="card mb-6">
-      <div class="grid grid-cols-2 gap-x-4 gap-y-1.5">
-        <div class="flex items-center justify-between">
-          <span class="text-[12px]" style="color: var(--app-text-muted);">Q contado</span>
-          <span class="text-[13px] font-semibold num" style="color: var(--app-text);">{{ avance.qContado }}</span>
-        </div>
-        <div class="flex items-center justify-between">
-          <span class="text-[12px]" style="color: var(--app-text-muted);">SKUs únicos</span>
-          <span class="text-[13px] font-semibold num" style="color: var(--app-text);">{{ avance.contados }}</span>
-        </div>
-        <div class="flex items-center justify-between">
-          <span class="text-[12px]" style="color: var(--app-text-muted);">Tags distintos usados</span>
-          <span class="text-[13px] font-semibold num" style="color: var(--app-text);">{{ tagsDistintosEvento() }}</span>
-        </div>
+    <div class="card">
+      <div class="metricas tres">
+        <div class="metrica"><span>Q contado</span><b>{{ avance.qContado }}</b></div>
+        <div class="metrica"><span>SKUs únicos</span><b>{{ avance.contados }}</b></div>
+        <div class="metrica"><span>Tags distintos usados</span><b>{{ tagsDistintosEvento() }}</b></div>
       </div>
     </div>
     }
 
     @if (iteracionesReales().length > 1) {
-    <ion-segment [value]="iteracionSeleccionada()" (ionChange)="onIteracionChange($event)" class="mb-6">
+    <ion-segment [value]="iteracionSeleccionada()" (ionChange)="onIteracionChange($event)">
       @for (it of iteracionesReales(); track it) {
       <ion-segment-button [value]="it">
         <ion-label>Ronda {{ it }}</ion-label>
@@ -64,189 +36,155 @@
     </ion-segment>
     }
 
-    <!-- Pestañas por conteo individual (TAG) -->
+    <!-- Un TAG por fila; el elegido se abre con sus cifras y sus acciones. -->
     @if (resumenesIteracionActual().length > 0) {
-    <p class="section-label mb-2">Conteos por TAG</p>
+    <p class="section-label">Conteos por TAG</p>
 
-    <!-- Buscador de TAG: las pestañas se recorren en horizontal y una jornada deja decenas. -->
     <ion-input
       [value]="busquedaTag()"
       (ionInput)="onBusquedaTagInput($event)"
       placeholder="Buscar TAG"
       aria-label="Buscar TAG"
-      class="input-base mb-3">
+      class="input-base">
       <ion-icon slot="start" name="search-outline"></ion-icon>
     </ion-input>
     }
 
     @if (conteosComoPestanas().length > 0) {
-    <ion-segment [value]="conteoSeleccionado()?.ubicacionId" (ionChange)="onConteoChange($event)" class="mb-4" scrollable="true">
+    <div class="flex flex-col gap-2" [class.escalonado]="despliegue()">
       @for (conteo of conteosComoPestanas(); track conteo.ubicacionId) {
-      <ion-segment-button [value]="conteo.ubicacionId">
-        <ion-label>TAG {{ conteo.tag }}</ion-label>
-      </ion-segment-button>
-      }
-    </ion-segment>
+      @let abierto = conteoSeleccionado()?.ubicacionId === conteo.ubicacionId;
+      <!--
+        Un TAG finalizado todavía no llegó al servidor: la etiqueta nombra lo que
+        falta, no lo que ya se hizo. Verde solo cuando está sincronizado.
 
-    <!-- Resumen del conteo seleccionado -->
-    @if (conteoSeleccionado(); as conteo) {
-    <div class="card mb-6">
-      <div class="flex items-center justify-between gap-3 mb-3">
-        <p class="text-[15px] font-bold num truncate" style="color: var(--app-text);">TAG {{ conteo.tag }}</p>
-        <!--
-          Un TAG finalizado todavía no llegó al servidor: el badge nombra lo que
-          falta, no lo que ya se hizo. Verde solo cuando está sincronizado.
-        -->
-        <!--
-          Finalizado + envío: "Sin confirmar" cuando el servidor pudo haberlo
-          recibido (no se vuelve a contar), "Enviado" cuando ya lo tiene aunque la
-          PDA todavía no lo marcó. Sin envío, o con uno que no llegó: pendiente.
-        -->
-        @if (etiqueta(conteo); as et) {
-        <span class="badge shrink-0"
-          [class.badge-warning]="et.tono === 'warning'"
-          [class.badge-success]="et.tono === 'success'">
-          <ion-icon [name]="et.icono"></ion-icon>
-          <span>{{ et.texto }}</span>
-        </span>
+        Finalizado + envío: "Sin confirmar" cuando el servidor pudo haberlo
+        recibido (no se vuelve a contar), "Enviado" cuando ya lo tiene aunque la
+        PDA todavía no lo marcó. Sin envío, o con uno que no llegó: pendiente.
+      -->
+      @let et = etiqueta(conteo);
+      <div class="card tag-fila" [class.card-selected]="abierto">
+        <button type="button" class="tag-cabeza presionable" [attr.aria-expanded]="abierto"
+          (click)="seleccionarConteo(conteo.ubicacionId)">
+          <span class="crece">
+            <span class="titulo-tarjeta cifra">TAG {{ conteo.tag }}</span>
+            <span class="mini tenue">{{ conteo.zonaCodigo }}</span>
+          </span>
+          <span class="badge" [class.badge-warning]="et.tono === 'warning'" [class.badge-success]="et.tono === 'success'">
+            <ion-icon [name]="et.icono"></ion-icon>
+            <span>{{ et.texto }}</span>
+          </span>
+          <ion-icon class="flecha" [name]="abierto ? 'chevron-up-outline' : 'chevron-down-outline'" aria-hidden="true"></ion-icon>
+        </button>
+
+        @if (abierto) {
+        <div class="tag-detalle anim-entrada">
+          <!-- Métricas del conteo (pedido por Patricio) -->
+          <div class="metricas">
+            <div class="metrica"><span>Q contado</span><b>{{ conteo.totalUnidades }}</b></div>
+            <div class="metrica"><span>SKUs únicos</span><b>{{ conteo.totalProductos }}</b></div>
+          </div>
+
+          <!-- Acciones según estado -->
+          @if (conteo.estado === 'FINALIZADO' && !isSyncing(conteo)) {
+          <div class="separador"></div>
+          <div class="flex flex-col gap-2">
+            <!--
+              Fila 1: Editar + Eliminar. Si el servidor recibió el TAG, o no se pudo
+              confirmar que no, no se ofrecen: se dice por qué. Sincronizar sigue
+              disponible, que es lo que lo resuelve.
+            -->
+            @if (bloqueoEnvio(conteo); as bloqueo) {
+            <p class="mini tenue">{{ mensajeBloqueo(bloqueo) }}</p>
+            } @else {
+            <div class="botones">
+              <ion-button class="btn-outline" (click)="editarReal(conteo)">
+                <ion-icon slot="start" name="create-outline"></ion-icon>
+                Editar
+              </ion-button>
+              <ion-button class="btn-peligro-suave" (click)="eliminarReal(conteo)">
+                <ion-icon slot="start" name="trash-outline"></ion-icon>
+                Eliminar
+              </ion-button>
+            </div>
+            }
+            <!-- Fila 2: Sincronizar -->
+            <ion-button expand="block" class="btn-suave" (click)="sincronizarReal(conteo)">
+              <ion-icon slot="start" name="cloud-upload-outline"></ion-icon>
+              Sincronizar
+            </ion-button>
+          </div>
+          }
+          @if (isSyncing(conteo)) {
+          <div class="separador"></div>
+          <div class="cargando-linea">
+            <ion-spinner name="crescent"></ion-spinner>
+            <span class="mini">Sincronizando...</span>
+          </div>
+          }
+        </div>
         }
-      </div>
-      <p class="text-[12px] mb-4" style="color: var(--app-text-muted);">{{ conteo.zonaCodigo }}</p>
-
-      <!-- Métricas del conteo (pedido por Patricio) -->
-      <div class="grid grid-cols-2 gap-x-4 gap-y-3">
-        <div class="flex flex-col">
-          <span class="text-xs" style="color: var(--app-text-muted);">Q contado</span>
-          <span class="text-lg font-bold num" style="color: var(--app-text);">{{ conteo.totalUnidades }}</span>
-        </div>
-        <div class="flex flex-col">
-          <span class="text-xs" style="color: var(--app-text-muted);">SKUs únicos</span>
-          <span class="text-lg font-bold num" style="color: var(--app-text);">{{ conteo.totalProductos }}</span>
-        </div>
-      </div>
-
-      <!-- Acciones según estado -->
-      @if (conteo.estado === 'FINALIZADO' && !isSyncing(conteo)) {
-      <div class="mt-4 pt-4 flex flex-col gap-2" style="border-top: 1px solid var(--app-border);">
-        <!--
-          Fila 1: Editar + Eliminar. Si el servidor recibió el TAG, o no se pudo
-          confirmar que no, no se ofrecen: se dice por qué. Sincronizar sigue
-          disponible, que es lo que lo resuelve.
-        -->
-        @if (bloqueoEnvio(conteo); as bloqueo) {
-        <p class="text-[12px]" style="color: var(--app-text-muted);">{{ mensajeBloqueo(bloqueo) }}</p>
-        } @else {
-        <div class="flex gap-2">
-          <ion-button fill="outline" size="small" style="flex: 1; justify-content: center;" (click)="editarReal(conteo)">
-            <ion-icon slot="start" name="create-outline"></ion-icon>
-            Editar
-          </ion-button>
-          <ion-button fill="outline" size="small" color="danger" style="flex: 1; justify-content: center;" (click)="eliminarReal(conteo)">
-            <ion-icon slot="start" name="trash-outline"></ion-icon>
-            Eliminar
-          </ion-button>
-        </div>
-        }
-        <!-- Fila 2: Sincronizar -->
-        <ion-button fill="outline" size="small" style="justify-content: center;" (click)="sincronizarReal(conteo)">
-          <ion-icon slot="start" name="cloud-upload-outline"></ion-icon>
-          Sincronizar
-        </ion-button>
-      </div>
-      }
-      @if (isSyncing(conteo)) {
-      <div class="flex items-center justify-center gap-2 mt-4 pt-4" style="border-top: 1px solid var(--app-border);">
-        <ion-spinner name="crescent" style="width: 16px; height: 16px;"></ion-spinner>
-        <span class="text-xs" style="color: var(--app-text-muted);">Sincronizando...</span>
       </div>
       }
     </div>
-    }
     } @else if (busquedaTag()) {
     <!-- Sin coincidencias: sin esto la pantalla se vacía y parece que se rompió. -->
-    <div class="card mb-4 flex items-center justify-between gap-3">
-      <span class="text-[13px]" style="color: var(--app-text-muted);">
+    <div class="card fila entre">
+      <span class="tenue crece">
         Ningún TAG coincide con «{{ busquedaTag() }}»
       </span>
-      <ion-button fill="clear" size="small" (click)="limpiarBusquedaTag()">Limpiar</ion-button>
+      <ion-button fill="clear" class="btn-ghost w-auto" (click)="limpiarBusquedaTag()">Limpiar</ion-button>
     </div>
     }
 
     <!-- Resumen global -->
     @if (resumenGlobalIteracion(); as resumen) {
-    <p class="section-label mb-2">Resumen global</p>
-    <div class="card mb-6">
-      <div class="grid grid-cols-2 gap-x-4 gap-y-3">
-        <div class="flex flex-col">
-          <span class="text-xs" style="color: var(--app-text-muted);">Q contado total</span>
-          <span class="text-lg font-bold num" style="color: var(--app-text);">{{ resumen.totalUnidades }}</span>
-        </div>
-        <div class="flex flex-col">
-          <span class="text-xs" style="color: var(--app-text-muted);">SKUs distintos</span>
-          <span class="text-lg font-bold num" style="color: var(--app-text);">{{ resumen.totalProductos }}</span>
-        </div>
-        <div class="flex flex-col">
-          <span class="text-xs" style="color: var(--app-text-muted);">Tags finalizados</span>
-          <span class="text-lg font-bold num" style="color: var(--app-success);">{{ resumen.tagsFinalizados }}</span>
-        </div>
-        <div class="flex flex-col">
-          <span class="text-xs" style="color: var(--app-text-muted);">Tags distintos</span>
-          <span class="text-lg font-bold num" style="color: var(--app-text);">{{ resumen.tagsDistintos }}</span>
-        </div>
+    <p class="section-label">Resumen global</p>
+    <div class="card">
+      <div class="metricas">
+        <div class="metrica"><span>Q contado total</span><b>{{ resumen.totalUnidades }}</b></div>
+        <div class="metrica"><span>SKUs distintos</span><b>{{ resumen.totalProductos }}</b></div>
+        <div class="metrica"><span>Tags finalizados</span><b>{{ resumen.tagsFinalizados }}</b></div>
+        <div class="metrica"><span>Tags distintos</span><b>{{ resumen.tagsDistintos }}</b></div>
       </div>
     </div>
     }
 
-    <!-- ===== DETALLE POR SKU (trazabilidad) ===== -->
+    <!-- ===== DETALLE POR SKU (trazabilidad): filas, sin tabla de lado a lado ===== -->
     @if (trazabilidadFiltrada().length > 0) {
-    <p class="section-label mb-2">Detalle por SKU</p>
-    <div class="card mb-6">
-      <div class="overflow-x-auto">
-        <table class="w-full text-left" style="border-collapse: collapse; min-width: 480px;">
-          <thead>
-            <tr style="border-bottom: 1px solid var(--app-border);">
-              <th class="text-[11px] py-1.5 px-2" style="color: var(--app-text-muted);">TAG</th>
-              <th class="text-[11px] py-1.5 px-2" style="color: var(--app-text-muted);">SKU</th>
-              <th class="text-[11px] py-1.5 px-2" style="color: var(--app-text-muted);">Descripción</th>
-              <th class="text-[11px] py-1.5 px-2 text-right" style="color: var(--app-text-muted);">Q contado</th>
-              <th class="text-[11px] py-1.5 px-2 text-center" style="color: var(--app-text-muted);">Estado</th>
-              <th class="text-[11px] py-1.5 px-2" style="color: var(--app-text-muted);">Fecha/Hora</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (item of trazabilidadPaginada(); track item.lecturaId) {
-            <tr style="border-bottom: 1px solid var(--app-border);">
-              <td class="text-[12px] py-1.5 px-2 num" style="color: var(--app-text);">{{ item.tag ?? '—' }}</td>
-              <td class="text-[12px] py-1.5 px-2 num font-semibold" style="color: var(--app-text);">{{ item.sku }}</td>
-              <td class="text-[12px] py-1.5 px-2 truncate max-w-[120px]" style="color: var(--app-text);">{{ item.descripcion ?? '—' }}</td>
-              <td class="text-[12px] py-1.5 px-2 text-right num font-semibold" style="color: var(--app-text);">{{ item.cantidadFisica }}</td>
-              <td class="text-[12px] py-1.5 px-2 text-center">
-                @if (item.estado === 'EN_CURSO') {
-                  <span class="badge badge-warning text-[10px]">En curso</span>
-                } @else if (item.estado === 'FINALIZADO') {
-                  <!-- "Pendiente" a secas: en la columna no cabe la frase completa. -->
-                  <span class="badge badge-warning text-[10px]">Pendiente</span>
-                } @else {
-                  <span class="badge badge-success text-[10px]">Sincronizado</span>
-                }
-              </td>
-              <td class="text-[11px] py-1.5 px-2" style="color: var(--app-text-muted);">{{ item.fechaHora }}</td>
-            </tr>
-            }
-          </tbody>
-        </table>
+    <p class="section-label">Detalle por SKU</p>
+    <div class="card detalle-sku">
+      @for (item of trazabilidadPaginada(); track item.lecturaId) {
+      <div class="detalle-fila">
+        <div class="crece">
+          <p class="item-sku">{{ item.sku }}</p>
+          <p class="item-desc">{{ item.descripcion ?? '—' }}</p>
+          <p class="mini tenue cifra">TAG {{ item.tag ?? '—' }} · {{ item.fechaHora }}</p>
+        </div>
+        <div class="detalle-lado">
+          <b class="cifra">{{ item.cantidadFisica }}</b>
+          @if (item.estado === 'EN_CURSO') {
+          <span class="badge badge-warning">En curso</span>
+          } @else if (item.estado === 'FINALIZADO') {
+          <!-- "Pendiente" a secas: al costado de la cantidad no cabe la frase completa. -->
+          <span class="badge badge-warning">Pendiente</span>
+          } @else {
+          <span class="badge badge-success">Sincronizado</span>
+          }
+        </div>
       </div>
+      }
 
       @if (hayMasTrazabilidad()) {
-      <ion-button expand="block" fill="clear" class="mt-2" (click)="verMasTrazabilidad()">
+      <ion-button expand="block" fill="clear" class="btn-ghost" (click)="verMasTrazabilidad()">
         Ver más ({{ trazabilidadPaginada().length }} de {{ trazabilidadFiltrada().length }})
       </ion-button>
       }
     </div>
     } @else if (trazabilidadLoading()) {
-    <div class="flex items-center justify-center gap-2 py-4">
-      <ion-spinner name="crescent" style="width: 18px; height: 18px;"></ion-spinner>
-      <span class="text-xs" style="color: var(--app-text-muted);">Cargando detalle...</span>
+    <div class="cargando-linea py-4">
+      <ion-spinner name="crescent"></ion-spinner>
+      <span class="mini">Cargando detalle...</span>
     </div>
     } @else if (resumenesEvento().length > 0 && !trazabilidadLoading()) {
     <div class="error-pill">
@@ -255,42 +193,43 @@
     </div>
     }
 
-    <div class="mb-8">
-      <!--
-        Ya no hay un botón de "Finalizar conteo": el conteo no se cierra a
-        nivel de evento, lo único que importa es que cada TAG llegue al SGO.
-        Los dos pendientes se avisan por separado porque el operador tiene
-        que hacer cosas distintas con cada uno — uno EN_CURSO hay que
-        terminarlo de contar, uno FINALIZADO ya está contado y lo que falta
-        es subirlo.
-      -->
-      @if (enCursoReal().length > 0) {
-      <p class="hint-text text-center">
-        Quedan {{ enCursoReal().length }} TAG(s) en curso
-      </p>
-      }
-      @if (finalizadosReal().length > 0) {
-      <p class="hint-text text-center">
-        Hay {{ finalizadosReal().length }} TAG(s) sin sincronizar
-      </p>
-      <!--
-        Mandarlo a subirlos de a uno cuando son diez es pedirle que se saltee
-        alguno, que es justo lo que hay que evitar.
-      -->
-      <ion-button expand="block" class="btn-primary mt-2" [disabled]="sincronizandoTodos()"
-        (click)="sincronizarTodos()">
-        @if (sincronizandoTodos()) {
-        <ion-spinner name="crescent" slot="start" color="light"></ion-spinner>
-        Sincronizando…
-        } @else {
-        <ion-icon slot="start" name="cloud-upload-outline"></ion-icon>
-        Sincronizar los {{ finalizadosReal().length }} pendientes
-        }
-      </ion-button>
-      }
-    </div>
-
     }
 
   </div>
 </ion-content>
+
+<!--
+  Ya no hay un botón de "Finalizar conteo": el conteo no se cierra a nivel de
+  evento, lo único que importa es que cada TAG llegue al SGO. Los dos
+  pendientes se avisan por separado porque el operador tiene que hacer cosas
+  distintas con cada uno — uno EN_CURSO hay que terminarlo de contar, uno
+  FINALIZADO ya está contado y lo que falta es subirlo.
+-->
+@if (resumenesEvento().length > 0 && (enCursoReal().length > 0 || finalizadosReal().length > 0)) {
+<ion-footer class="pie">
+  @if (enCursoReal().length > 0) {
+  <p class="pista">
+    Quedan {{ enCursoReal().length }} TAG(s) en curso
+  </p>
+  }
+  @if (finalizadosReal().length > 0) {
+  <p class="pista">
+    Hay {{ finalizadosReal().length }} TAG(s) sin sincronizar
+  </p>
+  <!--
+    Mandarlo a subirlos de a uno cuando son diez es pedirle que se saltee
+    alguno, que es justo lo que hay que evitar.
+  -->
+  <ion-button expand="block" class="btn-primary btn-grande" [disabled]="sincronizandoTodos()"
+    (click)="sincronizarTodos()">
+    @if (sincronizandoTodos()) {
+    <ion-spinner name="crescent" slot="start" color="light"></ion-spinner>
+    Sincronizando…
+    } @else {
+    <ion-icon slot="start" name="cloud-upload-outline"></ion-icon>
+    Sincronizar los {{ finalizadosReal().length }} pendientes
+    }
+  </ion-button>
+  }
+</ion-footer>
+}
