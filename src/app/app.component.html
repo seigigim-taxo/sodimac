@@ -99,6 +99,17 @@
         </ion-menu-toggle>
 
         <!--
+          Respaldo liviano, para soporte: sin la muestra de productos, que es lo que hace lento el
+          completo. Termina en segundos y deja ver qué tiene guardado el operador.
+        -->
+        <ion-menu-toggle>
+          <ion-item button (click)="respaldarBase('liviano')" [disabled]="generandoRespaldo()" class="menu-theme-item">
+            <ion-icon slot="start" name="save-outline"></ion-icon>
+            <ion-label>Respaldo liviano (soporte)</ion-label>
+          </ion-item>
+        </ion-menu-toggle>
+
+        <!--
           Actualización de la app. Se ofrece siempre, no sólo cuando hay una
           disponible: si apareciera y desapareciera, el operador al que le
           dijeron "andá a actualizar" no encontraría el botón y llamaría a

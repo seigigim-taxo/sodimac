@@ -28,7 +28,7 @@ import { ThemeFacade } from './state/theme/theme.facade';
 import { VigenciaDiaService } from './shared/services/vigencia-dia.service';
 import { EnviarPendientesFacade } from './state/sincronizacion/enviar-pendientes.facade';
 import { ReintentoAutomaticoService } from './shared/services/reintento-automatico.service';
-import { RespaldoFacade } from './state/respaldo/respaldo.facade';
+import { RespaldoFacade, TipoRespaldo } from './state/respaldo/respaldo.facade';
 import { BotonBuscadorComponent } from './shared/components/boton-buscador/boton-buscador.component';
 import { BotonCalculadoraComponent } from './shared/components/boton-calculadora/boton-calculadora.component';
 import { CalculadoraService } from './shared/services/calculadora.service';
@@ -228,8 +228,8 @@ export class AppComponent {
    * curso" va en el propio item mientras dura y el resultado llega por alerta:
    * es lo único que sigue visible con el menú cerrado.
    */
-  async respaldarBase(): Promise<void> {
-    const resultado = await this.respaldo.generar();
+  async respaldarBase(tipo: TipoRespaldo = 'completo'): Promise<void> {
+    const resultado = await this.respaldo.generar(tipo);
 
     if (!resultado) {
       const error = this.respaldo.error();
@@ -244,7 +244,7 @@ export class AppComponent {
      * justifica. La clase alerta-respaldo respeta los \n y corta la ruta larga.
      */
     await this.mostrarAlertaRespaldo(
-      'Respaldo guardado',
+      tipo === 'liviano' ? 'Respaldo liviano guardado' : 'Respaldo guardado',
       `${resultado.archivo}\n${formatearPeso(resultado.bytes)}\n\nQuedó guardado en:\n${resultado.carpeta}`
     );
   }

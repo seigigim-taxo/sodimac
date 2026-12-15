@@ -1,5 +1,5 @@
 import { InjectionToken } from '@angular/core';
-import { RespaldoCreado } from '../models/respaldo-creado.model';
+import { RespaldoCreado, TipoRespaldo } from '../models/respaldo-creado.model';
 
 export interface RespaldoRepository {
   /*
@@ -7,7 +7,7 @@ export interface RespaldoRepository {
    * externo del equipo. Devuelve dónde quedó: sin eso el operador no tiene
    * forma de encontrar el archivo después.
    */
-  respaldarBaseLocal(): Promise<RespaldoCreado>;
+  respaldarBaseLocal(tipo?: TipoRespaldo): Promise<RespaldoCreado>;
 }
 
 export const RESPALDO_REPOSITORY_TOKEN = new InjectionToken<RespaldoRepository>('RespaldoRepository');

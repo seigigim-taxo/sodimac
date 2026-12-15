@@ -4,7 +4,8 @@ import { Directory, Filesystem } from '@capacitor/filesystem';
 import { strToU8, zipSync } from 'fflate';
 import { SqliteConnectionService } from '../../core/database/sqlite-connection.service';
 import { SODIMAC_DB_NAME } from '../../core/database/sodimac.schema';
-import { RespaldoCreado } from '../../domain/respaldo/models/respaldo-creado.model';
+import { TABLAS_DE_MUESTRA } from '../../core/database/volcado-sql';
+import { RespaldoCreado, TipoRespaldo } from '../../domain/respaldo/models/respaldo-creado.model';
 import { RespaldoRepository } from '../../domain/respaldo/repositories/respaldo.repository';
 
 /*
@@ -27,23 +28,28 @@ const CARPETA = 'Sodimac respaldos';
 export class FilesystemRespaldoRepository implements RespaldoRepository {
   private sqlite = inject(SqliteConnectionService);
 
-  async respaldarBaseLocal(): Promise<RespaldoCreado> {
+  async respaldarBaseLocal(tipo: TipoRespaldo = 'completo'): Promise<RespaldoCreado> {
     if (!Capacitor.isNativePlatform()) {
       throw new Error('El respaldo solo está disponible en la PDA, no en el navegador.');
     }
 
     const fecha = new Date();
-    const sql = await this.sqlite.exportarSql(SODIMAC_DB_NAME);
+    const sql = await this.sqlite.exportarSql(
+      SODIMAC_DB_NAME,
+      tipo === 'liviano' ? { sinDatosDe: TABLAS_DE_MUESTRA } : {}
+    );
+    // El nombre dice cuál es: el liviano no sirve para restaurar la muestra.
+    const base = tipo === 'liviano' ? `${SODIMAC_DB_NAME}-liviano` : SODIMAC_DB_NAME;
 
     /*
      * El .sql va dentro del zip con su propio nombre para que, al abrirlo desde
      * un PC, se vea qué base es y de cuándo — el nombre del zip puede cambiar si
      * alguien lo renombra al copiarlo.
      */
-    const nombreSql = `${SODIMAC_DB_NAME}-${marcaDeTiempo(fecha)}.sql`;
+    const nombreSql = `${base}-${marcaDeTiempo(fecha)}.sql`;
     const zip = zipSync({ [nombreSql]: strToU8(sql) }, { level: 6 });
 
-    const archivo = `${SODIMAC_DB_NAME}-${marcaDeTiempo(fecha)}.zip`;
+    const archivo = `${base}-${marcaDeTiempo(fecha)}.zip`;
     const ruta = `${CARPETA}/${archivo}`;
 
     await Filesystem.writeFile({
@@ -71,6 +77,7 @@ export class FilesystemRespaldoRepository implements RespaldoRepository {
     const { uri } = await Filesystem.getUri({ directory: DIRECTORIO, path: CARPETA });
 
     return {
+      tipo,
       archivo,
       carpeta: decodeURIComponent(uri).replace(/^file:\/\//, ''),
       bytes: info.size,
